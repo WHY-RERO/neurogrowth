@@ -2,40 +2,40 @@
 
 # 🧠 NEUROGROWTH
 
-### Connectome Esintili Yapay Beyin ile Instagram Büyüme Sistemi
+### Connectome-Inspired Artificial Brain for Instagram Growth
 
-Meyve sineği (*Drosophila*) mantar gövdesi devresinden esinlenen öğrenme modeli, **dopamin benzeri ödül** ve **çoklu ajan** mimarisiyle
-siber güvenlik temalı bir Instagram hesabında neyin paylaşılacağına karar verir ve gerçek sonuçlardan öğrenir.
+A learning model inspired by the fruit fly (*Drosophila*) mushroom body circuit, combined with a **dopamine-like reward** signal and a **multi-agent** architecture,
+decides what to post on a cybersecurity-themed Instagram account and learns from real results.
 
 ![Python](https://img.shields.io/badge/Python_3.11+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-009688?style=for-the-badge&logo=fastapi&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-8E75B2?style=for-the-badge&logo=googlegemini&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
 
-![Durum](https://img.shields.io/badge/durum-araştırma_prototipi-orange?style=flat-square)
-![Test](https://img.shields.io/badge/test-pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
-![License](https://img.shields.io/badge/lisans-MIT-green?style=flat-square)
+![Status](https://img.shields.io/badge/status-research_prototype-orange?style=flat-square)
+![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?style=flat-square&logo=pytest&logoColor=white)
+![License](https://img.shields.io/badge/license-MIT-green?style=flat-square)
 
 </div>
 
 > [!NOTE]
-> Araştırma prototipidir. Çevrimdışı simülasyonda uçtan uca çalışır ve test edilmiştir. Canlı Instagram bağlantısı hazırdır, ancak gönderiler her zaman tek tek hesap sahibinin onayıyla yayınlanır.
+> This is a research prototype. It runs end to end and is tested in offline simulation. The live Instagram connection is ready, but every post is published only after individual approval by the account owner.
 
 ---
 
-## ✨ Özellikler
+## ✨ Features
 
 | | |
 |---|---|
-| 🧠 **Yapay beyin** | Encoder → Kenyon hücreleri → MBON devresi, dopamin ödül tahmin hatası, hızlı/yavaş öğrenme bölmeleri, uyku döngüsünde pekiştirme |
-| 🪰 **Gerçek connectome** | FlyWire v783 verisinden beyin alt devresi kurma (CC-BY 4.0) |
-| 👥 **Yedi ajan** | Yönetici, araştırma, kitle büyütme, içerik, hesap yönetimi, veri analizi, etkileşim |
-| ✨ **Gemini entegrasyonu** | Günlük harcama sınırı, yeniden deneme, anahtar yoksa şablonlara otomatik geçiş |
-| 🔐 **Güvenlik** | Sırlar Fernet + Windows DPAPI ile şifreli kasada; panel token'ı; onay kapısı |
-| 🛟 **Güvenilirlik** | Kalıcı görev kuyruğu, çökme kurtarma, günlük yedek, beyin anlık görüntüleri ve geri alma |
-| 📊 **Web paneli** | Durum, onaylar, beyin, ajanlar, yapay zekâ kullanımı ve hesap kurulumu |
+| 🧠 **Artificial brain** | Encoder → Kenyon cells → MBON circuit, dopamine reward prediction error, fast/slow learning compartments, consolidation during sleep cycles |
+| 🪰 **Real connectome** | Builds a brain sub-circuit from FlyWire v783 data (CC-BY 4.0) |
+| 👥 **Seven agents** | Orchestrator, research, growth, content, account management, analytics, engagement |
+| ✨ **Gemini integration** | Daily spending cap, retries, automatic fallback to templates when no key is set |
+| 🔐 **Security** | Secrets stored in an encrypted vault (Fernet + Windows DPAPI); panel token; approval gate |
+| 🛟 **Reliability** | Persistent task queue, crash recovery, daily backups, brain snapshots and rollback |
+| 📊 **Web dashboard** | Status, approvals, brain, agents, AI usage and account setup |
 
-## 🚀 Kurulum
+## 🚀 Installation
 
 ```powershell
 python -m venv .venv
@@ -44,29 +44,29 @@ pip install -e ".[dev,connectome]"
 pytest -q
 ```
 
-## 📖 Kullanım
+## 📖 Usage
 
-Sentetik kitleyle çevrimdışı alıştırma:
+Offline practice with a synthetic audience:
 
 ```powershell
 neurogrowth simulate --days 60
 ```
 
-Paneli başlatma (**http://127.0.0.1:8787**):
+Start the dashboard (**http://127.0.0.1:8787**):
 
 ```powershell
 neurogrowth serve --autostart --tick 1
 ```
 
-Windows'ta `NeuroGrowth.cmd` dosyası paneli doğrudan açar.
+On Windows, `NeuroGrowth.cmd` opens the dashboard directly.
 
-### Çalışma Modları
+### Operating Modes
 
-| Mod | Ne yapar | Veri klasörü |
+| Mode | What it does | Data folder |
 |---|---|---|
-| 🎮 Alıştırma | Sahte kitle; her başlatmada sıfırlanır | `data/sim` |
-| 👀 Gerçek hesap, yalnızca okuma | Gönderi, istatistik ve yorumları okur, öğrenir, öneri hazırlar | `data/live` |
-| 📢 Gerçek hesap, yayın açık | Yorum yanıtlar, spamı gizler; gönderiler onayla yayınlanır | `data/live` |
+| 🎮 Practice | Synthetic audience; resets on every start | `data/sim` |
+| 👀 Live account, read-only | Reads posts, insights and comments, learns and prepares suggestions | `data/live` |
+| 📢 Live account, publishing on | Replies to comments, hides spam; posts are published after approval | `data/live` |
 
 ### Gemini
 
@@ -76,11 +76,11 @@ neurogrowth llm status
 neurogrowth llm test --agents
 ```
 
-API anahtarı şifreli kasaya yazılır. Diğer ayarlar ortam değişkenleriyle verilir; tam liste için [.env.example](.env.example) dosyasına bakın.
+The API key is written to the encrypted vault. Other settings are provided via environment variables; see [.env.example](.env.example) for the full list.
 
-### Gerçek Connectome
+### Real Connectome
 
-FlyWire v783 verisini (~880 MB) indirip beyni yeniden kurar:
+Downloads FlyWire v783 data (~880 MB) and rebuilds the brain:
 
 ```powershell
 python scripts/fetch_connectome.py
@@ -88,34 +88,34 @@ neurogrowth brain rebuild
 neurogrowth brain status
 ```
 
-## 📁 Proje Yapısı
+## 📁 Project Structure
 
 ```
 ├── neurogrowth/
 │   ├── brain/        encoder, circuit, connectome, mushroom_body, reward, consolidation
 │   ├── agents/       orchestrator, research, growth, content, account, analytics, engagement
-│   ├── instagram/    graph_client (canlı) ve simulator (çevrimdışı)
-│   ├── llm/          Gemini sağlayıcısı, fiyatlandırma, kendi kendine test
-│   ├── media/        görsel, video ve ses üretimi
-│   ├── memory/       epizodik ve vektör hafıza
-│   ├── core/         runtime, görev kuyruğu, onaylar, simülasyon
-│   ├── security/     şifreli kasa (Fernet + DPAPI)
-│   ├── storage/      SQLite şeması
-│   └── api/          FastAPI ve web paneli
-├── scripts/          connectome indirme
-├── tests/            pytest testleri
-└── docs/             mimari belgesi
+│   ├── instagram/    graph_client (live) and simulator (offline)
+│   ├── llm/          Gemini provider, pricing, self-test
+│   ├── media/        image, video and audio generation
+│   ├── memory/       episodic and vector memory
+│   ├── core/         runtime, task queue, approvals, simulation
+│   ├── security/     encrypted vault (Fernet + DPAPI)
+│   ├── storage/      SQLite schema
+│   └── api/          FastAPI and web dashboard
+├── scripts/          connectome download
+├── tests/            pytest suite
+└── docs/             architecture document
 ```
 
-Mimari ayrıntıları: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+Architecture details: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
-## 📚 Veri Kaynağı
+## 📚 Data Source
 
-FlyWire connectome verisi: Dorkenwald et al. 2024; Schlegel et al. 2024, *Nature*. CC-BY 4.0.
+FlyWire connectome data: Dorkenwald et al. 2024; Schlegel et al. 2024, *Nature*. CC-BY 4.0.
 
-## 📄 Lisans
+## 📄 License
 
-[MIT](LICENSE) lisansı ile dağıtılmaktadır.
+Distributed under the [MIT](LICENSE) License.
 
 ---
 
