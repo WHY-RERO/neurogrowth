@@ -1,0 +1,1194 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NeuroGrowth Kontrol</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Hanken+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<style>:root {
+  color-scheme: light;
+  --glass: #eef2f6; --slide: #ffffff; --well: #e4eaf1; --line: #d3dbe5;
+  --ink: #142033; --ink-2: #4a586d; --ink-3: #6f7c90;
+  --approach: #2a63c9; --avoid: #d9467a; --kc: #142033;
+  --good: #1f7a3d; --warn: #a15c00; --crit: #b3261e;
+  --focus: #2a63c9;
+  --display: "Bricolage Grotesque", "Segoe UI", system-ui, sans-serif;
+  --body: "Hanken Grotesk", "Segoe UI", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+    --glass: #0f1522; --slide: #141c2b; --well: #1c2638; --line: #283347;
+    --ink: #e8edf5; --ink-2: #a9b4c6; --ink-3: #8592a6;
+    --approach: #4a86e0; --avoid: #e0558c; --kc: #e8edf5;
+    --good: #4cb070; --warn: #e0a03a; --crit: #ef6a62; --focus: #4a86e0;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --glass: #0f1522; --slide: #141c2b; --well: #1c2638; --line: #283347;
+  --ink: #e8edf5; --ink-2: #a9b4c6; --ink-3: #8592a6;
+  --approach: #4a86e0; --avoid: #e0558c; --kc: #e8edf5;
+  --good: #4cb070; --warn: #e0a03a; --crit: #ef6a62; --focus: #4a86e0;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--glass); color: var(--ink); font: 15px/1.5 var(--body); font-feature-settings: "tnum" 1; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 4px; }
+button { font: inherit; color: var(--ink); background: var(--slide); border: 1px solid var(--line); border-radius: 8px;
+         padding: 6px 12px; cursor: pointer; }
+button:hover { border-color: var(--ink-3); }
+button.go { background: var(--approach); border-color: var(--approach); color: #fff; }
+button.stop { color: var(--avoid); }
+button.quiet { background: transparent; }
+input[type=search], input[type=password], input[type=text], select, textarea { font: inherit; color: var(--ink); background: var(--slide); border: 1px solid var(--line);
+         border-radius: 8px; padding: 7px 10px; width: 100%; max-width: 360px; }
+
+.shell { display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+nav.side { position: sticky; top: 0; height: 100vh; padding: 22px 14px; border-right: 1px solid var(--line);
+           background: var(--slide); display: flex; flex-direction: column; gap: 2px; }
+.brand { font: 700 19px/1.1 var(--display); letter-spacing: -.01em; padding: 0 10px 18px; }
+.brand span { display: block; font: 500 12.5px var(--body); color: var(--ink-3); letter-spacing: 0; margin-top: 4px; }
+nav.side a { display: flex; justify-content: space-between; align-items: center; text-decoration: none; padding: 8px 10px;
+             border-radius: 8px; color: var(--ink-2); font-weight: 500; }
+nav.side a:hover { background: var(--well); color: var(--ink); }
+nav.side a[aria-current="page"] { background: var(--well); color: var(--ink); box-shadow: inset 3px 0 0 var(--approach); }
+.count { font-size: 12px; min-width: 22px; text-align: center; padding: 1px 7px; border-radius: 99px; background: var(--well); color: var(--ink-2); }
+.count.hot { background: var(--avoid); color: #fff; }
+.side-foot { margin-top: auto; padding: 12px 10px 0; font-size: 12.5px; color: var(--ink-3); display: grid; gap: 8px; }
+.theme { display: flex; gap: 4px; }
+.theme button { padding: 3px 8px; font-size: 12px; }
+.theme button[aria-pressed="true"] { background: var(--well); border-color: var(--ink-3); }
+
+main { padding: 28px 36px 64px; max-width: 1360px; width: 100%; min-width: 0; }
+.status-line { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between;
+               padding-bottom: 22px; margin-bottom: 26px; border-bottom: 1px solid var(--line); }
+.status-line h1 { font: 700 clamp(24px, 2.6vw, 34px)/1.12 var(--display); letter-spacing: -.02em; margin: 0; max-width: 30ch; }
+.status-line p { margin: 6px 0 0; color: var(--ink-2); }
+.engine { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+h2 { font: 700 19px/1.25 var(--display); letter-spacing: -.01em; margin: 0 0 4px; }
+.lede { color: var(--ink-2); margin: 0 0 16px; max-width: 70ch; font-size: 14px; }
+section.block { background: var(--slide); border: 1px solid var(--line); border-radius: 14px; padding: 20px 22px; min-width: 0; }
+.grid { display: grid; gap: 18px; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+.c12 { grid-column: span 12; } .c8 { grid-column: span 8; } .c7 { grid-column: span 7; } .c6 { grid-column: span 6; }
+.c5 { grid-column: span 5; } .c4 { grid-column: span 4; }
+
+.hero-num { display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap; }
+.hero-num b { font: 700 clamp(44px, 5vw, 64px)/1 var(--display); letter-spacing: -.035em; }
+.delta { font-weight: 600; }
+.delta.up { color: var(--good); } .delta.down { color: var(--avoid); }
+.range { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.range button { border: 0; border-radius: 0; padding: 4px 10px; font-size: 13px; background: transparent; }
+.range button[aria-pressed="true"] { background: var(--well); font-weight: 600; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+.strip { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--line); border-radius: 14px; background: var(--slide); }
+.strip > div { padding: 14px 18px; border-left: 1px solid var(--line); }
+.strip > div:first-child { border-left: 0; }
+.strip .k { color: var(--ink-2); font-size: 13px; }
+.strip .v { font: 700 24px/1.2 var(--display); margin-top: 2px; }
+.strip .s { color: var(--ink-3); font-size: 12.5px; }
+
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; color: var(--ink-3); font-weight: 500; font-size: 13px; padding: 7px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--well); vertical-align: top; }
+tr:last-child td { border-bottom: 0; }
+.num { text-align: right; white-space: nowrap; }
+tr.click { cursor: pointer; }
+tr.click:hover td { background: var(--well); }
+tr.sel td { background: var(--well); }
+.scroll { overflow: auto; max-height: 440px; }
+.muted { color: var(--ink-3); } .small { font-size: 13px; }
+.state { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; font-weight: 500; }
+.state i { font-style: normal; }
+.st-good { color: var(--good); } .st-warn { color: var(--warn); } .st-crit { color: var(--crit); } .st-idle { color: var(--ink-2); }
+.empty { color: var(--ink-3); padding: 22px 4px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font-size: 12.5px; padding: 2px 9px; border-radius: 99px; background: var(--well); color: var(--ink-2); }
+
+.ask { display: grid; gap: 10px; }
+.ask article { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; }
+.ask article p { margin: 0; }
+.ask .acts { display: flex; gap: 8px; }
+.risk { font-size: 12.5px; color: var(--ink-3); }
+
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline li { display: grid; grid-template-columns: 92px 1fr; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--well); }
+.timeline li:last-child { border-bottom: 0; }
+.timeline time { color: var(--ink-3); font-size: 13px; }
+.timeline b { font-weight: 600; }
+
+.chart { position: relative; }
+.chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tip { position: absolute; pointer-events: none; background: var(--slide); border: 1px solid var(--line); border-radius: 8px;
+       padding: 7px 10px; font-size: 13px; white-space: nowrap; opacity: 0; z-index: 3; box-shadow: 0 4px 14px rgba(20, 32, 51, .12); }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--ink-2); margin: 4px 0 8px; }
+.sw { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+.bars div { display: grid; grid-template-columns: 110px 1fr 46px; gap: 10px; align-items: center; margin: 7px 0; font-size: 13.5px; }
+.bars .track { height: 8px; border-radius: 4px; background: var(--well); overflow: hidden; }
+.bars .fill { height: 100%; border-radius: 4px; background: var(--approach); }
+
+.circuit-wrap { position: relative; }
+.circuit-wrap svg { width: 100%; height: auto; display: block; }
+.pn { fill: var(--ink-3); opacity: .35; }
+.pn.on { fill: var(--ink); opacity: 1; }
+.kc { fill: var(--kc); opacity: .12; }
+.kc.on { opacity: .95; }
+.wire { stroke: var(--line); stroke-width: 1; fill: none; }
+.mbon-label { font: 500 11.5px var(--body); fill: var(--ink-2); paint-order: stroke; stroke: var(--slide); stroke-width: 4px; }
+.group-label { font: 500 11.5px var(--body); fill: var(--ink-3); }
+.col-label { font: 600 13px var(--display); fill: var(--ink); }
+.dan { font: 600 12px var(--body); }
+.pulse { stroke-width: 2; fill: none; opacity: 0; }
+.pulse.run { animation: pulse 1.6s ease-out 1; }
+.dan-dot.run { animation: glow 1.6s ease-out 1; }
+@keyframes pulse { 0% { opacity: 0; stroke-dashoffset: 260; } 25% { opacity: .9; } 100% { opacity: 0; stroke-dashoffset: 0; } }
+@keyframes glow { 0%, 100% { r: 7; } 30% { r: 12; } }
+@media (prefers-reduced-motion: reduce) { .pulse.run, .dan-dot.run { animation: none; } .pulse.run { opacity: .7; } }
+
+.detail { position: sticky; top: 20px; }
+.caption { white-space: pre-wrap; background: var(--well); border-radius: 10px; padding: 12px 14px; font-size: 14px; max-height: 260px; overflow: auto; }
+.kv { display: grid; grid-template-columns: 140px 1fr; gap: 6px 12px; font-size: 14px; margin: 0; }
+.kv dt { color: var(--ink-3); } .kv dd { margin: 0; }
+.stack { display: grid; gap: 18px; }
+.err-banner { border: 1px solid var(--crit); color: var(--crit); background: var(--slide); border-radius: 10px; padding: 10px 14px; margin-bottom: 18px; }
+.hidden { display: none !important; }
+nav.side a.who { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; padding: 10px; margin: 0 0 14px;
+       border: 1px solid var(--line); border-radius: 12px; text-decoration: none; }
+.who img, .who .ph { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--well);
+       display: grid; place-items: center; font: 700 15px var(--display); color: var(--ink-2); }
+.who b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who span { font-size: 12px; color: var(--ink-3); }
+.who.live span { color: var(--good); }
+.practice { display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+       border: 1px dashed var(--warn); background: var(--slide); border-radius: 12px; padding: 14px 18px; margin-bottom: 22px; }
+.practice p { margin: 0; max-width: 72ch; }
+.steps { list-style: none; counter-reset: st; margin: 0; padding: 0; display: grid; gap: 14px; }
+.steps li { counter-increment: st; display: grid; grid-template-columns: 34px 1fr; gap: 12px; }
+.steps li::before { content: counter(st); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+       font: 700 14px var(--display); background: var(--well); color: var(--ink-2); }
+.steps li.done::before { content: "✔"; background: var(--good); color: #fff; }
+.steps b { display: block; margin-bottom: 2px; }
+.steps p { margin: 0; color: var(--ink-2); font-size: 14px; }
+.form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.form-row input { flex: 1 1 260px; max-width: none; }
+.msg { font-size: 14px; margin-top: 8px; }
+.modes { display: grid; gap: 8px; margin: 10px 0; }
+.modes label { display: grid; grid-template-columns: 20px 1fr; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; cursor: pointer; }
+.modes label:has(input:checked) { border-color: var(--approach); box-shadow: inset 0 0 0 1px var(--approach); }
+.modes small { display: block; color: var(--ink-3); }
+.acct { display: flex; gap: 14px; align-items: center; }
+.fields { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+.fields label { display: grid; gap: 4px; font-size: 13px; color: var(--ink-3); }
+.fields .wide { grid-column: 1 / -1; }
+.fields input, .fields select, .fields textarea { max-width: none; }
+textarea { resize: vertical; min-height: 96px; }
+.check { display: flex; gap: 8px; align-items: center; font-size: 14px; margin-top: 10px; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; }
+.gallery figure { margin: 0; display: grid; gap: 6px; }
+.gallery img, .gallery video { width: 100%; border-radius: 10px; background: var(--well); display: block; }
+.gallery figcaption { font-size: 12px; color: var(--ink-3); }
+.meter { height: 8px; border-radius: 4px; background: var(--well); overflow: hidden; margin-top: 4px; max-width: 260px; }
+.meter > span { display: block; height: 100%; background: var(--approach); }
+.cal { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.cal > div { border: 1px solid var(--line); border-radius: 10px; padding: 12px; font-size: 14px; display: grid; gap: 4px; align-content: start; }
+.acct img, .acct .ph { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--well);
+       display: grid; place-items: center; font: 700 24px var(--display); color: var(--ink-2); }
+
+@media (max-width: 1100px) {
+  .c8, .c7, .c6, .c5, .c4 { grid-column: span 12; }
+  .strip { grid-template-columns: repeat(2, 1fr); }
+  .strip > div { border-left: 0; border-top: 1px solid var(--line); }
+  .strip > div:nth-child(-n+2) { border-top: 0; }
+}
+@media (max-width: 760px) {
+  .fields { grid-template-columns: 1fr; }
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .status-line h1 { font-size: 23px; }
+  section.block { padding: 16px; }
+  .scroll { max-width: 100%; }
+  nav.side { position: static; height: auto; flex-direction: row; flex-wrap: wrap; padding: 12px 16px; gap: 4px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .brand { width: 100%; padding: 0 0 8px; }
+  .side-foot { display: none; }
+  main { padding: 20px 16px 48px; }
+  .kv { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="shell">
+  <nav class="side" aria-label="Bölümler">
+    <div class="brand">NeuroGrowth<span>Instagram büyüme beyni</span></div>
+    <a href="#hesap" class="who" id="who" aria-label="Bağlı hesap"></a>
+    <a href="#genel" data-page="genel">Genel bakış</a>
+    <a href="#beyin" data-page="beyin">Beyin</a>
+    <a href="#icerik" data-page="icerik">İçerikler <span class="count" id="n-posts"></span></a>
+    <a href="#ajanlar" data-page="ajanlar">Ajanlar <span class="count" id="n-agents"></span></a>
+    <a href="#medya" data-page="medya">Medya stüdyosu</a>
+    <a href="#rakip" data-page="rakip">Rakipler ve takvim</a>
+    <a href="#onaylar" data-page="onaylar">Onaylar <span class="count" id="n-approvals"></span></a>
+    <a href="#hafiza" data-page="hafiza">Hafıza</a>
+    <a href="#yz" data-page="yz">Yapay zekâ <span class="count" id="n-llm"></span></a>
+    <a href="#sistem" data-page="sistem">Sistem <span class="count" id="n-errors"></span></a>
+    <a href="#hesap" data-page="hesap">Hesap ve kurulum</a>
+    <div class="side-foot">
+      <div class="theme" role="group" aria-label="Tema">
+        <button data-theme-set="auto">Otomatik</button><button data-theme-set="light">Açık</button><button data-theme-set="dark">Koyu</button>
+      </div>
+      <label class="small">Panel anahtarı<input type="password" id="token" autocomplete="off" placeholder="Gerekmiyorsa boş bırakın"></label>
+    </div>
+  </nav>
+
+  <main>
+    <div class="status-line">
+      <div>
+        <h1 id="headline">Bağlanıyor…</h1>
+        <p id="subline"></p>
+      </div>
+      <div class="engine">
+        <span id="engine-state" class="state"></span>
+        <button id="btn-start" class="go">Çalıştır</button>
+        <button id="btn-stop" class="stop">Duraklat</button>
+        <button id="btn-tick" class="quiet" title="Yöneticiyi bir kez çalıştır">Bir adım ilerlet</button>
+      </div>
+    </div>
+    <div id="error" class="err-banner hidden" role="alert"></div>
+    <div id="practice" class="practice hidden">
+      <p><b>Alıştırma modundasın.</b> Buradaki hesap, takipçiler ve gönderiler sahte; sistem sahte bir kitle üzerinde
+        kendini deniyor. Senin Instagram hesabın henüz bağlı değil.</p>
+      <a href="#hesap"><button class="go" tabindex="-1">Gerçek hesabımı bağla</button></a>
+    </div>
+
+    <div class="page grid" data-page="genel">
+      <section class="block c8">
+        <div class="row-between">
+          <div class="hero-num"><b id="fol-num">—</b><span id="fol-delta" class="delta"></span><span class="muted">takipçi</span></div>
+          <div class="range" role="group" aria-label="Zaman aralığı">
+            <button data-range="7">7 gün</button><button data-range="30">30 gün</button><button data-range="0">Tümü</button>
+          </div>
+        </div>
+        <div class="chart" id="ch-followers"></div>
+      </section>
+      <section class="block c4">
+        <h2>Senden beklenenler</h2>
+        <p class="lede">Sistem bunları senin kararın olmadan yapmaz.</p>
+        <div class="ask" id="ask"></div>
+      </section>
+      <div class="strip c12" id="strip"></div>
+      <section class="block c7">
+        <div class="row-between"><h2>Beyin şu an</h2><a href="#beyin" class="small">Devreyi aç</a></div>
+        <p class="lede" id="mini-brain-lede"></p>
+        <div class="chart" id="ch-rpe-mini"></div>
+      </section>
+      <section class="block c5">
+        <div id="briefing" class="hidden" style="margin-bottom:18px"></div>
+        <h2>Son kararlar</h2>
+        <ul class="timeline" id="tl-decisions"></ul>
+      </section>
+    </div>
+
+    <div class="page grid hidden" data-page="beyin">
+      <section class="block c12">
+        <h2>Mantar gövdesi devresi</h2>
+        <p class="lede" id="circuit-lede"></p>
+        <div class="legend">
+          <span><i class="sw" style="background:var(--kc)"></i>Son kararda ateşlenen Kenyon hücreleri</span>
+          <span><i class="sw" style="background:var(--approach)"></i>Yaklaşma bölmesi, ödül dopamini (PAM)</span>
+          <span><i class="sw" style="background:var(--avoid)"></i>Kaçınma bölmesi, ceza dopamini (PPL1)</span>
+        </div>
+        <div class="circuit-wrap chart" id="circuit"></div>
+      </section>
+      <section class="block c8">
+        <h2>Dopamin sinyali</h2>
+        <p class="lede">Her çubuk bir ölçüm: ödül beklenenden iyiyse yukarı, kötüyse aşağı. Çubuklar kısaldıkça beyin daha iyi tahmin ediyor demektir.</p>
+        <div class="legend"><span><i class="sw" style="background:var(--approach)"></i>Beklenenden iyi</span><span><i class="sw" style="background:var(--avoid)"></i>Beklenenden kötü</span></div>
+        <div class="chart" id="ch-rpe"></div>
+      </section>
+      <section class="block c4">
+        <h2>Ödül neye değer veriyor</h2>
+        <p class="lede">Ağırlıklar, hangi erken sinyalin uzun vadeli büyümeyi öngördüğüne göre uyku döngüsünde güncellenir.</p>
+        <div class="bars" id="weights"></div>
+      </section>
+      <section class="block c7"><h2>Öğrenilen stratejiler</h2><div class="scroll" id="strategies"></div></section>
+      <section class="block c5">
+        <h2>A/B deneyleri</h2><div id="experiments"></div>
+        <h2 style="margin-top:22px">Beyin özeti</h2><dl class="kv" id="brain-kv"></dl>
+      </section>
+    </div>
+
+    <div class="page grid hidden" data-page="icerik">
+      <section class="block c7">
+        <h2>Gönderiler</h2><p class="lede">Ayrıntı için bir satıra tıkla.</p>
+        <div class="scroll" id="posts" style="max-height:none"></div>
+      </section>
+      <section class="block c5 detail" id="post-detail"><p class="empty">Bir gönderi seç.</p></section>
+    </div>
+
+    <div class="page grid hidden" data-page="ajanlar">
+      <section class="block c12"><h2>Ajanlar</h2><p class="lede">Yönetici her adımda kalp atışlarını kontrol eder; 15 dakika ses vermeyen ajan "yanıt yok" olarak işaretlenir.</p><div id="agents"></div></section>
+      <section class="block c5">
+        <h2>Strateji üreticileri</h2>
+        <p class="lede">Daha çok ödül getiren yöntem bir sonraki planlamada daha fazla aday önerir.</p>
+        <div class="bars" id="strategists"></div>
+      </section>
+      <section class="block c7"><h2>Sıradaki görevler</h2><div class="scroll" id="upcoming"></div></section>
+      <section class="block c12"><h2>Başarısız görevler</h2><div id="failed"></div></section>
+    </div>
+
+    <div class="page grid hidden" data-page="medya">
+      <section class="block c6">
+        <h2>Yeni içerik üret</h2>
+        <p class="lede">Görsel, ses, altyazı ve video bu bilgisayarda üretilir; ücretli bir servis kullanılmaz.
+          Üretilen dosya Instagram'a kendiliğinden gönderilmez.</p>
+        <div class="fields">
+          <label>Format<select id="md-kind"><option value="reel">Reels (dikey video, seslendirme ve altyazı)</option>
+            <option value="carousel">Karusel (4:5 slaytlar)</option><option value="image">Tek görsel (4:5)</option><option value="story">Hikâye (9:16)</option></select></label>
+          <label>Konu<select id="md-topic"></select></label>
+          <label>Görsel stil<select id="md-style"><option value="">Otomatik</option><option value="cyber_neon">Neon siber</option>
+            <option value="blueprint">Teknik çizim</option><option value="minimal_tech">Sade teknoloji</option><option value="isometric">İzometrik 3B</option></select></label>
+          <label>Dil<select id="md-lang"><option value="tr">Türkçe</option><option value="en">İngilizce</option></select></label>
+          <label class="wide">Başlık<input type="text" id="md-title" placeholder="Boş bırakırsan yapay zekâ yazar"></label>
+          <label class="wide">Açılış cümlesi<input type="text" id="md-hook" placeholder="İlk 2 saniyede söylenecek cümle"></label>
+          <label class="wide">Anlatım adımları (her satır bir sahne ya da slayt)<textarea id="md-beats" placeholder="Boş bırakırsan yapay zekâ yazar"></textarea></label>
+        </div>
+        <label class="check"><input type="checkbox" id="md-ai" checked> Eksik metni yapay zekâ yazsın (Gemini kapalıysa hazır şablon kullanılır)</label>
+        <div class="form-row"><button class="go" id="btn-media-gen">Üret</button></div>
+        <div class="msg" id="media-msg" role="status"></div>
+      </section>
+      <section class="block c6">
+        <h2>Donanım ve araçlar</h2>
+        <p class="lede" id="media-lede"></p>
+        <dl class="kv" id="media-tools"></dl>
+        <div class="form-row"><button id="btn-comfy-start">Görsel üreticiyi başlat</button><button id="btn-comfy-stop" class="stop">Durdur</button><button id="btn-host-test" title="Geçici bir test dosyasını internetten indirilebilir yapar, indirir ve bağlantıyı kapatır">Herkese açık bağlantıyı test et</button></div>
+        <div class="msg" id="comfy-msg" role="status"></div>
+      </section>
+      <section class="block c12"><h2>Üretim işleri</h2><div class="scroll" id="media-jobs"></div></section>
+      <section class="block c12"><h2>Üretilen dosyalar</h2><p class="lede">En yeniler önce. Videoyu oynatmak için üzerine tıkla.</p><div id="media-gallery"></div></section>
+    </div>
+
+    <div class="page grid hidden" data-page="rakip">
+      <section class="block c5">
+        <h2>Rakip hesaplar</h2>
+        <p class="lede">Herkese açık iş ve içerik üreticisi hesaplarının yalnızca herkese açık verileri okunur (Meta'nın Business Discovery özelliği).
+          İçerikleri kopyalanmaz; yalnızca hangi konu ve formatın ilgi gördüğü özetlenir.</p>
+        <div id="comp-access"></div>
+        <div class="form-row"><input type="text" id="comp-name" placeholder="kullanici_adi" aria-label="Rakip kullanıcı adı"><button class="go" id="btn-comp-add">Ekle</button>
+          <button id="btn-comp-refresh">Şimdi tara</button></div>
+        <div class="msg" id="comp-msg" role="status"></div>
+        <div id="comp-list" style="margin-top:14px"></div>
+      </section>
+      <section class="block c7">
+        <h2>Rakip analizi</h2>
+        <div id="comp-insights"></div>
+        <h2 style="margin-top:20px">Konulara göre rakip içerikleri</h2>
+        <div class="scroll" id="comp-topics"></div>
+        <h2 style="margin-top:20px">En çok etkileşim alan rakip gönderileri</h2>
+        <div class="scroll" id="comp-top"></div>
+      </section>
+      <section class="block c12">
+        <div class="row-between"><h2>Haftalık içerik takvimi</h2><button id="btn-cal">Takvimi yeniden hazırla</button></div>
+        <p class="lede">Beyin her gün için en yüksek değerli planı seçer, Gemini o plana uygun bir Reels fikri yazar. Takvim yalnızca öneridir;
+          günlük planlama her zamanki gibi çalışır.</p>
+        <div id="calendar"></div>
+      </section>
+    </div>
+
+    <div class="page grid hidden" data-page="onaylar">
+      <section class="block c6"><h2>Bekleyenler</h2><div class="ask" id="approvals-pending"></div></section>
+      <section class="block c6"><h2>Geçmiş</h2><div class="scroll" id="approvals-history"></div></section>
+    </div>
+
+    <div class="page grid hidden" data-page="hafiza">
+      <section class="block c12">
+        <h2>Hafızada ara</h2>
+        <input type="search" id="mem-q" placeholder="Örneğin: kali reels, nmap, iş birliği">
+        <div id="mem-search" style="margin-top:14px"></div>
+      </section>
+      <section class="block c6"><h2>Uzun süreli içgörüler</h2><div class="scroll" id="mem-long"></div></section>
+      <section class="block c6"><h2>Son kayıtlar</h2><p class="small muted" id="mem-counts"></p><div class="scroll" id="mem-recent"></div></section>
+      <section class="block c12"><h2>Yorumlar</h2><p class="small muted" id="cm-counts"></p><div class="scroll" id="comments"></div></section>
+    </div>
+
+    <div class="page grid hidden" data-page="yz">
+      <section class="block c6">
+        <h2>Gemini bağlantısı</h2>
+        <p class="lede">Gemini ajanların dil ve muhakeme motoru: metin yazar, trendleri ve sonuçları yorumlar, plan önerir.
+          Neyin paylaşılacağına yine yapay beyin karar verir ve gerçek sonuçlardan öğrenir.</p>
+        <dl class="kv" id="ai-conn"></dl>
+        <div class="form-row"><button id="btn-ai-test">Bağlantıyı test et</button>
+          <button id="btn-ai-agents" title="Her ajan için bir Gemini çağrısı yapar; birkaç kuruşluk maliyeti vardır">Tüm ajanları test et</button></div>
+        <div class="msg" id="ai-test-msg" role="status"></div>
+      </section>
+      <section class="block c6">
+        <h2>Kullanım ve maliyet</h2>
+        <p class="lede" id="ai-cost-note"></p>
+        <div id="ai-usage"></div>
+      </section>
+      <section class="block c6"><h2>Ajanlara göre çağrılar</h2><div id="ai-agents"></div></section>
+      <section class="block c6">
+        <h2>Gemini'nin önerileri gerçekte ne getirdi</h2>
+        <p class="lede">Ödül 0 = hesabın kendi ortalaması. Az veriyle yapılan karşılaştırmalar yanıltıcı olabilir.</p>
+        <div id="ai-impact"></div>
+      </section>
+      <section class="block c6"><h2>Son strateji notu</h2><div id="ai-note"></div><h2 style="margin-top:20px">Trend analizi</h2><div id="ai-trends"></div></section>
+      <section class="block c6"><h2>Son hatalar</h2><div id="ai-errors"></div></section>
+    </div>
+
+    <div class="page grid hidden" data-page="hesap">
+      <section class="block c7">
+        <h2>Instagram hesabını bağla</h2>
+        <p class="lede">Bağlantıyı yalnızca sen kurabilirsin: Meta'ya senin hesabınla giriş yapmak gerekiyor. Bir kez yapılır,
+          yaklaşık 15 dakika sürer. Meta'nın ekranlarındaki adlar zaman zaman değişebilir.</p>
+        <ol class="steps" id="steps">
+          <li id="st-pro"><div><b>Instagram hesabını Profesyonel yap</b>
+            <p>Instagram uygulamasında: Ayarlar ve hareketler, Hesap türü ve araçlar, Profesyonel hesaba geç, İçerik üreticisi.
+              Hesap herkese açık olmalı.</p></div></li>
+          <li><div><b>Meta geliştirici uygulaması oluştur</b>
+            <p><a href="https://developers.facebook.com/apps" target="_blank" rel="noopener">developers.facebook.com/apps</a>
+              adresinde Uygulama oluştur. Kullanım alanı: Diğer, uygulama türü: İşletme. Ad olarak örneğin "NeuroGrowth" yaz.</p></div></li>
+          <li><div><b>Instagram ürününü ekle ve hesabını tanımla</b>
+            <p>Uygulama panelinde Instagram'ı kur, "API setup with Instagram login" seçeneğini seç. "Generate access tokens"
+              bölümünde hesabını ekle, Instagram ile giriş yap ve istenen izinleri onayla.</p></div></li>
+          <li><div><b>Token'ı oluştur ve kopyala</b>
+            <p>Aynı bölümde hesabının yanındaki "Generate token" ile uzun bir metin çıkar. Onu kopyala; kimseyle paylaşma.</p></div></li>
+          <li id="st-connect"><div><b>Token'ı buraya yapıştır</b>
+            <p>Sistem önce yalnızca okuyarak bağlantıyı dener, çalışırsa şifreli kasaya kaydeder. Token ekranda ve kayıtlarda görünmez.</p>
+            <div class="form-row"><input type="password" id="ig-token" autocomplete="off" placeholder="Instagram erişim token'ı" aria-label="Instagram erişim token'ı">
+              <button class="go" id="btn-connect">Bağlantıyı dene ve kaydet</button></div>
+            <div class="msg" id="connect-msg" role="status"></div></div></li>
+          <li id="st-live"><div><b>Gerçek hesaba geç</b><p>Sağdaki "Çalışma modu" bölümünden seç. İlk etapta yalnızca okuma öneririm.</p></div></li>
+        </ol>
+      </section>
+      <div class="c5 stack">
+        <section class="block">
+          <h2>Bağlı hesap</h2>
+          <div id="acct"></div>
+        </section>
+        <section class="block">
+          <h2>Çalışma modu</h2>
+          <div class="modes" role="radiogroup" aria-label="Çalışma modu">
+            <label><input type="radio" name="mode" value="simulation"><span>Alıştırma<small>Sahte kitle. Gerçek hesaba hiç dokunmaz.</small></span></label>
+            <label><input type="radio" name="mode" value="live-read"><span>Gerçek hesap, yalnızca okuma<small>Gönderilerini, istatistiklerini ve yorumlarını okur, öğrenir ve öneri hazırlar. Instagram'a hiçbir şey yazmaz.</small></span></label>
+            <label><input type="radio" name="mode" value="live-write"><span>Gerçek hesap, yayın ve yanıt açık<small>Yorumlara yanıt verir, spamı gizler. Her gönderi yine senin onayınla yayınlanır.</small></span></label>
+          </div>
+          <label class="small hidden" id="confirm-wrap"><input type="checkbox" id="confirm-writes"> Sistemin hesabıma yorum yanıtı yazmasına ve onayladığım gönderileri yayınlamasına izin veriyorum.</label>
+          <div class="form-row"><button class="go" id="btn-mode">Modu uygula</button></div>
+          <div class="msg" id="mode-msg" role="status"></div>
+        </section>
+        <section class="block">
+          <h2>Gemini yapay zekâ</h2>
+          <p class="lede">Anahtar yoksa ajanlar hazır şablonlarla çalışmaya devam eder. Anahtarı
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> adresinden alabilirsin;
+            ücretli kullanımda günlük harcama sınırı uygulanır.</p>
+          <div id="llm-state" class="small"></div>
+          <div class="form-row"><input type="password" id="llm-key" autocomplete="off" placeholder="Gemini API anahtarı (zaten kayıtlıysa boş bırak)" aria-label="Gemini API anahtarı">
+            <button id="btn-llm-on" class="go">Gemini'yi aç</button><button id="btn-llm-off">Kapat</button></div>
+          <div class="msg" id="llm-msg" role="status"></div>
+        </section>
+        <section class="block">
+          <h2>Bağlantıyı kaldır</h2>
+          <p class="lede">Token kasadan silinir ve sistem alıştırma moduna döner. Gerçek hesap verilerin bilgisayarında kalır.</p>
+          <button id="btn-disconnect" class="stop">Bağlantıyı kaldır</button>
+          <span id="disc-confirm" class="hidden small"> Emin misin? <button id="btn-disconnect-yes" class="stop">Evet, kaldır</button></span>
+        </section>
+      </div>
+    </div>
+
+    <div class="page grid hidden" data-page="sistem">
+      <section class="block c6"><h2>Çalışma modu</h2><dl class="kv" id="sys-mode"></dl></section>
+      <section class="block c6"><h2>OpenClaw</h2><dl class="kv" id="sys-openclaw"></dl><p class="small muted" id="oc-hint"></p></section>
+      <section class="block c6"><h2>Veri ve yedekler</h2><dl class="kv" id="sys-data"></dl></section>
+      <section class="block c6"><h2>Kasa</h2><p class="lede">Yalnızca kayıtlı anahtarların adları gösterilir, değerleri asla.</p><div class="chips" id="sys-vault"></div>
+        <h2 style="margin-top:20px">Bakım</h2><p class="lede">Uyku döngüsü günde bir kendiliğinden çalışır. İstersen şimdi başlatabilirsin.</p>
+        <button id="btn-sleep">Uyku döngüsünü şimdi çalıştır</button> <span class="small muted" id="sleep-result"></span></section>
+      <section class="block c12"><h2>Uyarılar ve hatalar</h2><div class="scroll" id="logs"></div></section>
+    </div>
+  </main>
+</div>
+
+<script>"use strict";
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const nf = (n, d = 0) => n == null || Number.isNaN(n) ? "—" : Number(n).toLocaleString("tr-TR", {maximumFractionDigits: d, minimumFractionDigits: d});
+const sign = (n, d = 2) => n == null ? "—" : (n > 0 ? "+" : n < 0 ? "−" : "") + nf(Math.abs(n), d);
+const when = (ts) => ts ? new Date(ts * 1000).toLocaleString("tr-TR", {day: "numeric", month: "short", hour: "2-digit", minute: "2-digit"}) : "—";
+const ago = (s) => s < 90 ? "az önce" : s < 5400 ? `${Math.round(s / 60)} dk önce` : s < 129600 ? `${Math.round(s / 3600)} sa önce` : `${Math.round(s / 86400)} gün önce`;
+const store = {get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
+
+let TOKEN = store.get("ng_token") || "";
+$("token").value = TOKEN;
+$("token").addEventListener("change", e => { TOKEN = e.target.value; store.set("ng_token", TOKEN); refresh(); });
+
+function applyTheme(t) {
+  if (t === "auto") document.documentElement.removeAttribute("data-theme"); else document.documentElement.setAttribute("data-theme", t);
+  document.querySelectorAll("[data-theme-set]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.themeSet === t)));
+  store.set("ng_theme", t);
+}
+applyTheme(store.get("ng_theme") || "auto");
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, {...opts, headers: {"Content-Type": "application/json", "X-NG-Token": TOKEN}});
+  if (r.status === 401) throw new Error("Panel anahtarı gerekli. Sol alttaki alana NG_DASHBOARD_TOKEN değerini gir.");
+  if (!r.ok) throw new Error(`Sunucu ${r.status} döndü: ${(await r.text()).slice(0, 160)}`);
+  return r.json();
+}
+function table(rows, cols, opts = {}) {
+  if (!rows.length) return `<p class="empty">${opts.empty || "Henüz kayıt yok."}</p>`;
+  return `<table><thead><tr>${cols.map(c => `<th class="${c.num ? "num" : ""}">${c.h}</th>`).join("")}</tr></thead><tbody>` +
+    rows.map(r => `<tr ${opts.rowAttr ? opts.rowAttr(r) : ""}>${cols.map(c => `<td class="${c.num ? "num" : ""}">${c.f ? c.f(r) : esc(r[c.k])}</td>`).join("")}</tr>`).join("") +
+    "</tbody></table>";
+}
+
+const STATE = {
+  idle: ["idle", "●", "boşta"], running: ["good", "▶", "çalışıyor"], error: ["crit", "✖", "hata"], stale: ["warn", "▲", "yanıt yok"],
+  pending: ["warn", "▲", "bekliyor"], approved: ["good", "✔", "onaylandı"], rejected: ["crit", "✖", "reddedildi"], executed: ["good", "✔", "uygulandı"],
+  published: ["good", "✔", "yayında"], scheduled: ["idle", "◷", "planlandı"], draft: ["idle", "✎", "taslak"],
+  awaiting_approval: ["warn", "▲", "onay bekliyor"], needs_media: ["warn", "▲", "medya bekliyor"], failed: ["crit", "✖", "başarısız"],
+  proven: ["good", "✔", "kanıtlandı"], failing: ["crit", "✖", "işe yaramıyor"], promising: ["idle", "◷", "umut verici"],
+  producing: ["idle", "◷", "medya üretiliyor"], media_ready: ["idle", "◷", "kalite kontrolde"], qc_failed: ["crit", "✖", "kalite kontrolden kaldı"],
+  ready_manual: ["warn", "▲", "elle paylaşılmayı bekliyor"], queued: ["idle", "◷", "sırada"], done: ["good", "✔", "hazır"],
+  neutral: ["idle", "●", "nötr"], untested: ["idle", "●", "az veri"], concluded: ["good", "✔", "tamamlandı"],
+};
+const state = (s) => { const [c, i, l] = STATE[s] || ["idle", "●", s]; return `<span class="state st-${c}"><i aria-hidden="true">${i}</i>${esc(l)}</span>`; };
+
+const ACTION = {publish_post: "Gönderiyi yayınla", profile_update: "Profil değişikliği (elle)", business_inquiry: "İş birliği talebi",
+  dm_reply: "Yanıt taslağını onayla", content_flagged: "İçerik denetimden geçmedi", delete_post: "Gönderiyi sil", security_change: "Güvenlik değişikliği"};
+const TOPIC = {ethical_hacking: "Etik hacking", kali_linux: "Kali Linux", penetration_testing: "Sızma testi", python: "Python",
+  linux: "Linux", ai_security: "Yapay zekâ güvenliği", vulnerabilities: "Güvenlik açıkları", attack_analysis: "Saldırı analizi",
+  malware_analysis: "Zararlı yazılım", security_tools: "Güvenlik araçları", security_news: "Güvenlik haberleri"};
+const HOOK = {question: "soru", shocking_stat: "çarpıcı istatistik", myth_bust: "efsane çürütme", step_by_step: "adım adım", story: "hikâye", news_flash: "son dakika"};
+const CAPLEN = {short: "kısa", medium: "orta", long: "uzun"};
+const DUR = {short: "kısa", medium: "orta", long: "uzun", xlong: "çok uzun"};
+const FORMAT = {REELS: "Reels", CAROUSEL: "Karusel", IMAGE: "Görsel", STORIES: "Hikâye"};
+const PROPOSER = {gemini: "Gemini", explorer: "Kaşif", exploiter: "Kanıtlanmışı tekrarlayan", trend_chaser: "Trend takipçisi", mutator: "Varyasyoncu"};
+const AGENT = {manager: "Yönetici", research: "Araştırma", growth: "Kitle büyütme", content: "İçerik", account: "Hesap yönetimi",
+  analytics: "Veri analizi", engagement: "Etkileşim", media: "Medya stüdyosu", quality: "Kalite kontrol", consolidation: "Uyku döngüsü", engine: "Motor"};
+const COMP = {follows: "Takip", shares: "Paylaşım", saves: "Kaydetme", watch: "İzlenme", comments: "Yorum", reach: "Erişim", likes: "Beğeni", retention: "Sadakat"};
+
+function lineChart(el, pts, unit) {
+  if (pts.length < 2) { el.innerHTML = '<p class="empty">Grafik için en az iki ölçüm gerekiyor. Sistem 6 saatte bir takipçi sayısını kaydeder.</p>'; return; }
+  const W = 820, H = 250, m = {l: 58, r: 12, t: 14, b: 28};
+  const x0 = pts[0].x, x1 = pts[pts.length - 1].x;
+  let y0 = Math.min(...pts.map(p => p.y)), y1 = Math.max(...pts.map(p => p.y));
+  const pad = (y1 - y0) * .12 || 1; y0 = Math.max(0, y0 - pad); y1 += pad;
+  const X = v => m.l + (v - x0) / (x1 - x0 || 1) * (W - m.l - m.r), Y = v => H - m.b - (v - y0) / (y1 - y0) * (H - m.t - m.b);
+  const ticks = [0, 1 / 3, 2 / 3, 1].map(f => y0 + f * (y1 - y0));
+  const d = pts.map((p, i) => `${i ? "L" : "M"}${X(p.x).toFixed(1)},${Y(p.y).toFixed(1)}`).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Takipçi sayısının zaman içindeki değişimi">
+    ${ticks.map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--well)"/>
+      <text x="${m.l - 10}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--ink-3)">${nf(t)}</text>`).join("")}
+    <text x="${m.l}" y="${H - 6}" font-size="12" fill="var(--ink-3)">${when(x0)}</text>
+    <text x="${W - m.r}" y="${H - 6}" font-size="12" fill="var(--ink-3)" text-anchor="end">${when(x1)}</text>
+    <path d="${d} L${X(x1)},${H - m.b} L${X(x0)},${H - m.b} Z" fill="var(--approach)" opacity=".07"/>
+    <path d="${d}" fill="none" stroke="var(--approach)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    <circle cx="${X(x1)}" cy="${Y(pts[pts.length - 1].y)}" r="4.5" fill="var(--approach)" stroke="var(--slide)" stroke-width="2"/>
+    <line class="xh" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink-3)" stroke-dasharray="3 4" opacity="0"/>
+    <circle class="dot" r="5" fill="var(--approach)" stroke="var(--slide)" stroke-width="2" opacity="0"/>
+    <rect class="hit" x="${m.l}" y="0" width="${W - m.l - m.r}" height="${H - m.b}" fill="transparent"/></svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip"), xh = svg.querySelector(".xh"), dot = svg.querySelector(".dot"), hit = svg.querySelector(".hit");
+  hit.addEventListener("mousemove", ev => {
+    const b = svg.getBoundingClientRect(), vx = (ev.clientX - b.left) / b.width * W;
+    let p = pts[0]; for (const q of pts) if (Math.abs(X(q.x) - vx) < Math.abs(X(p.x) - vx)) p = q;
+    xh.setAttribute("x1", X(p.x)); xh.setAttribute("x2", X(p.x)); xh.setAttribute("opacity", 1);
+    dot.setAttribute("cx", X(p.x)); dot.setAttribute("cy", Y(p.y)); dot.setAttribute("opacity", 1);
+    tip.innerHTML = `<b>${nf(p.y)}</b> ${unit}<br><span class="muted">${when(p.x)}</span>`;
+    tip.style.left = Math.min(X(p.x) / W * b.width + 14, b.width - 170) + "px"; tip.style.top = "6px"; tip.style.opacity = 1;
+  });
+  hit.addEventListener("mouseleave", () => { tip.style.opacity = 0; xh.setAttribute("opacity", 0); dot.setAttribute("opacity", 0); });
+}
+function rpeChart(el, rows, H = 220) {
+  if (!rows.length) { el.innerHTML = '<p class="empty">İlk ödül sinyali, bir gönderi yayınlandıktan 24 saat sonra gelir.</p>'; return; }
+  const W = 820, m = {l: 42, r: 8, t: 10, b: 10};
+  const lim = Math.max(1, ...rows.map(r => Math.abs(r.rpe)));
+  const bw = (W - m.l - m.r) / rows.length, Y = v => m.t + (lim - v) / (2 * lim) * (H - m.t - m.b), y0 = Y(0);
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Ödül tahmin hatası, ölçüm başına">
+    ${[lim, 0, -lim].map(t => `<line x1="${m.l}" x2="${W - m.r}" y1="${Y(t)}" y2="${Y(t)}" stroke="${t ? "var(--well)" : "var(--ink-3)"}"/>
+      <text x="${m.l - 8}" y="${Y(t) + 4}" text-anchor="end" font-size="12" fill="var(--ink-3)">${sign(t, 1)}</text>`).join("")}
+    ${rows.map((r, i) => { const y = Y(r.rpe), w = Math.max(bw - 2, 1), h = Math.max(Math.abs(y - y0), 1);
+      return `<rect x="${m.l + i * bw + 1}" y="${Math.min(y, y0)}" width="${w}" height="${h}" rx="${Math.min(3, w / 2)}" fill="${r.rpe >= 0 ? "var(--approach)" : "var(--avoid)"}"/>
+              <rect data-i="${i}" x="${m.l + i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>`; }).join("")}
+  </svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+  svg.addEventListener("mousemove", ev => {
+    const i = ev.target.dataset ? ev.target.dataset.i : undefined; if (i === undefined) { tip.style.opacity = 0; return; }
+    const r = rows[i], b = svg.getBoundingClientRect();
+    tip.innerHTML = `Gönderi #${r.post_id}, ${r.horizon_h} saat sonra<br>Ödül <b>${sign(r.reward)}</b>, tahmin ${sign(r.predicted)}<br>Hata <b>${sign(r.rpe)}</b>` +
+      (r.flags && r.flags.length ? `<br><span class="st-crit">▲ şüpheli: ${esc(r.flags.join(", "))}</span>` : "");
+    tip.style.left = Math.min(ev.clientX - b.left + 14, b.width - 220) + "px"; tip.style.top = "6px"; tip.style.opacity = 1;
+  });
+  svg.addEventListener("mouseleave", () => tip.style.opacity = 0);
+}
+
+const GROUPS = [["topic", "konu", 11], ["media_type", "format", 4], ["duration", "süre", 5], ["hook", "açılış", 6], ["hour_bucket", "saat", 6],
+  ["caption_length", "açıklama", 3], ["language", "dil", 2], ["trend_score", "trend", 4], ["topic_freshness", "tazelik", 4], ["weekend", "hafta sonu", 4]];
+let lastPulseKey = null;
+function drawCircuit(el, c) {
+  const W = 960, H = 430, top = 56, bottom = H - 22;
+  const pnY = []; let y = top; const groupMarks = [];
+  GROUPS.forEach(([, label, n]) => { groupMarks.push({label, y: y + (n - 1) * 3.3}); for (let i = 0; i < n; i++) { pnY.push(y); y += 6.6; } y += 7; });
+  const pnScale = (bottom - top) / (y - top); const PY = v => top + (v - top) * pnScale;
+  const lastPn = new Set(c.last_pn || []);
+  const cols = 34, rows = 14, buckets = cols * rows, per = Math.ceil(c.n_kc / buckets);
+  const lit = new Set((c.last_kc || []).map(k => Math.floor(k / per)));
+  const kx0 = 230, kx1 = 560, ky0 = top + 10, ky1 = bottom - 10;
+  let kcs = ""; for (let b = 0; b < buckets; b++) {
+    const cx = kx0 + (b % cols) * (kx1 - kx0) / (cols - 1), cy = ky0 + Math.floor(b / cols) * (ky1 - ky0) / (rows - 1);
+    kcs += `<circle class="kc${lit.has(b) ? " on" : ""}" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${lit.has(b) ? 3.4 : 2.4}"/>`;
+  }
+  const fast = c.compartments.filter(m => m.timescale === "fast"), slow = c.compartments.filter(m => m.timescale === "slow");
+  const maxKc = Math.max(...c.compartments.map(m => m.n_kc));
+  const place = (list, x) => list.map((m, i) => ({...m, x, y: top + 14 + (i + .5) * (bottom - top - 14) / list.length, r: 3.5 + 7.5 * Math.sqrt(m.n_kc / maxKc)}));
+  const nodes = [...place(fast, 690), ...place(slow, 830)];
+  const devs = nodes.map(n => Math.abs(n.mean_w - 1)); const labelCut = [...devs].sort((a, b) => b - a)[Math.min(5, devs.length - 1)];
+  const wires = nodes.map(n => `<path class="wire" d="M${kx1 + 8},${(ky0 + ky1) / 2} C${(kx1 + n.x) / 2},${(ky0 + ky1) / 2} ${(kx1 + n.x) / 2},${n.y} ${n.x - n.r},${n.y}"/>`).join("");
+  const pam = {x: 760, y: 22}, ppl = {x: 900, y: 22};
+  const pulses = nodes.map(n => { const src = n.valence < 0 ? pam : ppl;
+    return `<path class="pulse" data-valence="${n.valence}" stroke="${n.valence < 0 ? "var(--approach)" : "var(--avoid)"}" stroke-dasharray="260"
+      d="M${src.x},${src.y + 8} C${src.x},${(src.y + n.y) / 2} ${n.x},${(src.y + n.y) / 2} ${n.x},${n.y - n.r}"/>`; }).join("");
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Mantar gövdesi devresi: girdi nöronları, Kenyon hücreleri, çıkış bölmeleri ve dopamin nöronları">
+    <text class="col-label" x="40" y="22">Girdi</text><text class="group-label" x="40" y="38">${c.n_pn} özellik nöronu</text>
+    <text class="col-label" x="${kx0}" y="22">Kenyon hücreleri</text><text class="group-label" x="${kx0}" y="38">${nf(c.n_kc)} hücre, her nokta ${per} hücre</text>
+    <text class="col-label" x="660" y="${H - 2}">hızlı (24 sa)</text><text class="col-label" x="800" y="${H - 2}">yavaş (7–30 gün)</text>
+    ${groupMarks.map(g => `<text class="group-label" x="108" y="${PY(g.y) + 4}" text-anchor="end">${g.label}</text>`).join("")}
+    ${pnY.map((py, i) => `<circle class="pn${lastPn.has(i) ? " on" : ""}" cx="124" cy="${PY(py).toFixed(1)}" r="2.6"/>`).join("")}
+    ${[...lastPn].map(i => `<line x1="128" y1="${PY(pnY[i])}" x2="${kx0 - 8}" y2="${(ky0 + ky1) / 2}" stroke="var(--kc)" stroke-opacity=".18"/>`).join("")}
+    ${kcs}${wires}${pulses}
+    <g><circle class="dan-dot" id="dan-pam" cx="${pam.x}" cy="${pam.y}" r="7" fill="var(--approach)"/><text class="dan" x="${pam.x - 12}" y="${pam.y + 4}" text-anchor="end" fill="var(--approach)">PAM: ödül</text></g>
+    <g><circle class="dan-dot" id="dan-ppl" cx="${ppl.x}" cy="${ppl.y}" r="7" fill="var(--avoid)"/><text class="dan" x="${ppl.x - 12}" y="${ppl.y + 4}" text-anchor="end" fill="var(--avoid)">PPL1: ceza</text></g>
+    ${nodes.map((n, i) => `<g data-n="${i}"><circle cx="${n.x}" cy="${n.y}" r="${(n.r + 6).toFixed(1)}" fill="transparent"/>
+      <circle cx="${n.x}" cy="${n.y}" r="${n.r.toFixed(1)}" fill="${n.valence > 0 ? "var(--approach)" : "var(--avoid)"}"
+        fill-opacity="${Math.max(.25, Math.min(1, n.mean_w / 1.4)).toFixed(2)}" stroke="var(--slide)" stroke-width="2"/>
+      ${Math.abs(n.mean_w - 1) >= labelCut && Math.abs(n.mean_w - 1) > .001 ? `<text class="mbon-label" x="${n.x + n.r + 6}" y="${n.y + 4}">${esc(n.name)}</text>` : ""}</g>`).join("")}
+  </svg><div class="tip"></div>`;
+  const svg = el.querySelector("svg"), tip = el.querySelector(".tip");
+  svg.addEventListener("mousemove", ev => {
+    const g = ev.target.closest("[data-n]"); if (!g) { tip.style.opacity = 0; return; }
+    const n = nodes[g.dataset.n], b = svg.getBoundingClientRect();
+    tip.innerHTML = `<b>${esc(n.name)}</b>, ${n.valence > 0 ? "yaklaşma" : "kaçınma"}, ${n.timescale === "fast" ? "hızlı" : "yavaş"} bölme<br>${nf(n.n_kc)} Kenyon girdisi<br>Ortalama sinaps ağırlığı <b>${nf(n.mean_w, 3)}</b> (başlangıç 1,000)`;
+    tip.style.left = Math.min(ev.clientX - b.left + 14, b.width - 260) + "px"; tip.style.top = Math.max(ev.clientY - b.top - 70, 0) + "px"; tip.style.opacity = 1;
+  });
+  svg.addEventListener("mouseleave", () => tip.style.opacity = 0);
+  const latest = (c.recent_rpe || [])[0];
+  if (latest) {
+    const key = `${latest.post_id}:${latest.horizon_h}`;
+    const positive = latest.rpe >= 0;
+    if (key !== lastPulseKey) {
+      lastPulseKey = key;
+      svg.querySelectorAll(`.pulse[data-valence="${positive ? -1 : 1}"]`).forEach(p => p.classList.add("run"));
+      svg.querySelector(positive ? "#dan-pam" : "#dan-ppl").classList.add("run");
+    }
+  }
+}
+
+let ACCOUNT = null;
+let page = "genel", range = Number(store.get("ng_range") || 30), selectedPost = null, followerData = [], ov = null;
+function setRange(r) { range = r; store.set("ng_range", String(r)); document.querySelectorAll("[data-range]").forEach(b => b.setAttribute("aria-pressed", String(Number(b.dataset.range) === r))); drawFollowers(); }
+function drawFollowers() {
+  if (!ov) return;
+  const cutoff = range ? ov.clock - range * 86400 : -Infinity;
+  lineChart($("ch-followers"), followerData.filter(f => f.ts >= cutoff).map(f => ({x: f.ts, y: f.followers})), "takipçi");
+}
+function groupAsks(list) {
+  const out = [], seen = new Map();
+  for (const a of list) {
+    const key = a.risk === "notify" ? a.action + "|" + a.summary : "id" + a.id;
+    if (seen.has(key)) { seen.get(key).ids.push(a.id); continue; }
+    const g = {...a, ids: [a.id]}; seen.set(key, g); out.push(g);
+  }
+  return out;
+}
+function askCard(a) {
+  const notify = a.risk === "notify", ids = (a.ids || [a.id]).join(",");
+  return `<article><p><b>${esc(ACTION[a.action] || a.action)}</b>${a.ids && a.ids.length > 1 ? ` <span class="chip">${a.ids.length} kez</span>` : ""}</p><p class="small">${esc(a.summary)}</p>
+    <span class="risk">${notify ? "Bilgi amaçlı, yapılacak işlem yok" : `Risk: ${esc({low: "düşük", medium: "orta", high: "yüksek", critical: "kritik"}[a.risk] || a.risk)}`}, ${when(a.created_at)}</span>
+    <div class="acts">${notify ? `<button data-ap="${ids}" data-ok="1">Gördüm</button>` :
+      `<button class="go" data-ap="${a.id}" data-ok="1">Onayla</button><button data-ap="${a.id}" data-ok="0">Reddet</button>`}</div></article>`;
+}
+
+async function renderGenel() {
+  const [fol, ap, br, rw, dec] = await Promise.all([api("/api/followers"), api("/api/approvals"), api("/api/brain"), api("/api/rewards?limit=40"), api("/api/decisions?limit=12")]);
+  followerData = fol;
+  const d = ov.followers_24h_delta;
+  $("fol-num").textContent = nf(ov.followers);
+  $("fol-delta").textContent = d == null ? "" : `${d >= 0 ? "+" : "−"}${nf(Math.abs(d))} son 24 saatte`;
+  $("fol-delta").className = "delta " + (d > 0 ? "up" : d < 0 ? "down" : "");
+  drawFollowers();
+  const pend = groupAsks(ap.filter(a => a.status === "pending"));
+  $("ask").innerHTML = pend.length ? pend.slice(0, 3).map(askCard).join("") + (pend.length > 3 ? `<a href="#onaylar" class="small">${pend.length - 3} konu daha</a>` : "")
+    : '<p class="empty">Bekleyen bir şey yok. Sistem kendi başına ilerliyor.</p>';
+  const last10 = rw.slice(-10), avgR = last10.length ? last10.reduce((s, r) => s + r.reward, 0) / last10.length : null;
+  $("strip").innerHTML = [
+    ["Etkileşim oranı", ov.engagement_rate == null ? "—" : nf(ov.engagement_rate * 100, 1) + "%", "son 10 gönderi, erişime göre"],
+    ["Yayın", nf(ov.posts_24h), `son 24 saatte, toplam ${nf(ov.posts_total)}`],
+    ["Ortalama ödül", avgR == null ? "—" : sign(avgR), "son 10 ölçüm; 0, hesabın kendi ortalaması"],
+    ["Görev kuyruğu", nf((ov.tasks.pending || 0) + (ov.tasks.running || 0)), `${nf(ov.tasks.done || 0)} tamamlandı`],
+    ["Hata", nf(ov.errors_24h), "son 24 saatte"],
+  ].map(([k, v, s]) => `<div><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`).join("");
+  const s = br.status;
+  $("mini-brain-lede").textContent = `${s.source === "flywire_783" ? "Gerçek FlyWire sinek beyni bağlantılarıyla" : "Sentetik devreyle"} çalışıyor. ${nf(s.updates)} öğrenme güncellemesi yapıldı` +
+    (s.mean_abs_rpe_recent == null ? "." : `, son tahmin hatası ortalaması ${nf(s.mean_abs_rpe_recent, 2)}.`);
+  rpeChart($("ch-rpe-mini"), rw.slice(-30).map(r => ({...r, flags: r.flags || []})), 150);
+  const bf = ov.briefing;
+  $("briefing").classList.toggle("hidden", !bf);
+  if (bf) $("briefing").innerHTML = `<h2>Günün özeti</h2><p style="margin:4px 0 6px"><b>${esc(bf.headline)}</b></p><p class="small" style="margin:0">${esc(bf.summary)}</p>` +
+    (bf.next_actions && bf.next_actions.length ? `<p class="small muted" style="margin:6px 0 0">Sıradaki: ${esc(bf.next_actions.join("; "))}</p>` : "") +
+    `<p class="small muted" style="margin:4px 0 0">Gemini yazdı, ${when(bf.ts)}</p>`;
+  $("tl-decisions").innerHTML = dec.length ? dec.slice(0, 8).map(x => `<li><time>${when(x.ts)}</time><div><b>${esc(AGENT[x.agent] || x.agent)}</b>
+    <div class="small muted">${esc(describeDecision(x))}</div></div></li>`).join("") : '<li class="empty">Henüz karar yok.</li>';
+}
+function describeDecision(x) {
+  const d = x.decision;
+  if (d.startsWith("plan_post:")) {
+    const m = /^(\w+)\/(\w+)\/(\w+) by (\w+) value=([-+\d.]+)/.exec(x.rationale || "");
+    return `Gönderi #${d.split(":")[1]} planlandı` + (m ? `: ${TOPIC[m[1]] || m[1]}, ${FORMAT[m[2]] || m[2]}, açılış ${HOOK[m[3]] || m[3]}. Öneren: ${PROPOSER[m[4]] || m[4]}, beklenen değer ${sign(Number(m[5]))}.` : ".");
+  }
+  if (d.startsWith("published:")) return `Gönderi #${d.split(":")[1]} yayınlandı.`;
+  if (d.startsWith("start_experiment:")) return `Yeni A/B deneyi başladı: ${({hook: "açılış tarzı", duration: "video süresi", caption_length: "açıklama uzunluğu", hour_bucket: "paylaşım saati"})[d.split(":")[1]] || d.split(":")[1]}.`;
+  if (d.startsWith("conclude_experiment:")) return `A/B deneyi bitti: ${d.split(":")[1]}.`;
+  if (d === "sleep_cycle_completed") return "Uyku döngüsü tamamlandı: deneyimler pekiştirildi, yedek alındı.";
+  if (d === "daily_briefing") return `Günün özeti: ${x.rationale || ""}`;
+  return `${d} ${x.rationale || ""}`;
+}
+
+async function renderBeyin() {
+  const [br, c, rw] = await Promise.all([api("/api/brain"), api("/api/brain/circuit"), api("/api/rewards?limit=80")]);
+  $("circuit-lede").textContent = c.source === "flywire_783"
+    ? `Bağlantılar FlyWire v783 sinek beyni haritasından alındı: ${nf(c.n_kc)} Kenyon hücresi ve ${c.compartments.length} çıkış bölmesi. Bu bir sinek beyni simülasyonu değil; yalnızca öğrenme bölgesinin bağlantı yapısı kullanılıyor. Daire büyüklüğü bölmenin aldığı Kenyon girdisini, koyuluğu sinaps ağırlığını gösterir.`
+    : `Sentetik devre: bağlantılar yayınlanmış sinek beyni istatistiklerine göre rastgele üretildi (${nf(c.n_kc)} Kenyon hücresi). Gerçek veriye geçmek için: neurogrowth brain rebuild.`;
+  drawCircuit($("circuit"), c);
+  rpeChart($("ch-rpe"), rw.map(r => ({...r, flags: r.flags || []})));
+  const w = br.status.reward_weights, wmax = Math.max(...Object.values(w));
+  $("weights").innerHTML = Object.entries(w).sort((a, b) => b[1] - a[1]).map(([k, v]) =>
+    `<div><span>${esc(COMP[k] || k)}</span><span class="track"><span class="fill" style="display:block;width:${(v / wmax * 100).toFixed(0)}%"></span></span><span class="num">${nf(v * 100, 0)}%</span></div>`).join("");
+  const keyTr = k => k.split("|").map(p => { const [a, b] = p.split("="); return ({topic: TOPIC[b], media_type: FORMAT[b], hook: HOOK[b] && "açılış: " + HOOK[b], hour_bucket: "saat " + b, duration: "süre: " + (DUR[b] || b)})[a] || b; }).join(" + ");
+  $("strategies").innerHTML = table(br.strategies.filter(x => x.n >= 2), [
+    {h: "Strateji", f: r => esc(keyTr(r.key))}, {h: "Gönderi", k: "n", num: true}, {h: "Ort. ödül", num: true, f: r => sign(r.value)}, {h: "Durum", f: r => state(r.status)}],
+    {empty: "Strateji çıkarmak için en az iki ölçülmüş gönderi gerekiyor."});
+  $("experiments").innerHTML = br.experiments.length ? br.experiments.map(e => {
+    const res = e.result || {}, means = res.means || {};
+    return `<p style="margin:0 0 12px"><b>${esc({hook: "Açılış tarzı", duration: "Video süresi", caption_length: "Açıklama uzunluğu", hour_bucket: "Paylaşım saati"}[e.factor] || e.factor)}</b>: ${e.variants.map(v => esc(HOOK[v] || v)).join(" veya ")} ${state(e.status)}<br>
+      <span class="small muted">${e.status === "concluded" ? (res.winner ? `Kazanan: ${esc(HOOK[res.winner] || res.winner)} (t = ${nf(res.t, 2)})` : `Anlamlı fark yok (t = ${nf(res.t, 2)})`) + ". " + Object.entries(means).map(([k, v]) => `${esc(HOOK[k] || k)} ${sign(v)}`).join(", ") : "Her kola 6 gönderi gerekiyor."}</span></p>`;
+  }).join("") : '<p class="empty">İlk deney 10 gönderiden sonra başlar.</p>';
+  const s = br.status;
+  $("brain-kv").innerHTML = [
+    ["Devre", s.source === "flywire_783" ? "FlyWire v783 (gerçek)" : "Sentetik"], ["Nöronlar", `${s.n_pn} girdi, ${nf(s.n_kc)} Kenyon, ${s.n_mbon} çıkış`],
+    ["Seyreklik", `her kararda ${s.k_active} Kenyon hücresi (%${nf(s.k_active / s.n_kc * 100, 1)})`], ["Güncelleme", nf(s.updates)],
+    ["Keşfedilen alan", `Kenyon hücrelerinin %${nf(s.kc_coverage * 100, 1)}'i kullanıldı`], ["Son anlık görüntü", br.snapshots.length ? br.snapshots[br.snapshots.length - 1] : "—"],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+}
+
+async function renderIcerik() {
+  const posts = await api("/api/posts?limit=60");
+  $("posts").innerHTML = table(posts, [
+    {h: "#", k: "id"}, {h: "Konu", f: r => `${esc(TOPIC[r.topic] || r.topic)}<br><span class="small muted">${esc(FORMAT[r.media_type] || r.media_type)}${r.imported ? ", senin mevcut gönderin" : ", " + esc(HOOK[r.plan.hook] || r.plan.hook)}</span>`},
+    {h: "Durum", f: r => state(r.status)}, {h: "Erişim", num: true, f: r => nf(r.metrics && r.metrics.reach)},
+    {h: "Takip", num: true, f: r => nf(r.metrics && r.metrics.follows)}, {h: "Tahmin", num: true, f: r => sign(r.brain_value)}, {h: "Ödül", num: true, f: r => sign(r.reward)}],
+    {rowAttr: r => `class="click${r.id === selectedPost ? " sel" : ""}" data-post="${r.id}" tabindex="0"`, empty: "Henüz gönderi yok. Motoru çalıştır; ilk plan birkaç adım içinde oluşur."});
+  if (selectedPost == null && posts.length) selectedPost = posts[0].id;
+  if (selectedPost != null) await renderPostDetail(selectedPost);
+}
+async function renderPostDetail(id) {
+  const p = await api(`/api/posts/${id}`), pl = p.plan, ct = pl.content || {};
+  if (pl.imported) {
+    $("post-detail").innerHTML = `<div class="stack">
+      <div><h2>Mevcut gönderin #${p.id}</h2><span class="small muted">${esc(FORMAT[p.media_type] || p.media_type)}, ${when(p.published_at)}. Konu metinden tahmin edildi: ${esc(TOPIC[p.topic] || p.topic)}.</span></div>
+      ${pl.permalink ? `<a href="${esc(pl.permalink)}" target="_blank" rel="noopener">Instagram'da aç</a>` : ""}
+      ${p.caption ? `<div class="caption">${esc(p.caption)}</div>` : ""}
+      <p class="small muted">Bu gönderiyi sistem seçmedi; beyni doğrudan eğitmez ama "bu hesap için normal ne" ölçüsünü belirler.</p>
+      <div><h2>İstatistikler</h2>${table(p.metrics.map(m => ({...m.data})), [{h: "Erişim", num: true, f: r => nf(r.reach)}, {h: "Beğeni", num: true, f: r => nf(r.likes)},
+        {h: "Yorum", num: true, f: r => nf(r.comments)}, {h: "Kaydetme", num: true, f: r => nf(r.saved)}, {h: "Paylaşım", num: true, f: r => nf(r.shares)}],
+        {empty: "Bu gönderi için istatistik alınamadı."})}</div>
+      <div><h2>Yorumlar</h2>${table(p.comments, [{h: "Kişi", f: r => "@" + esc(r.username)}, {h: "Yorum", f: r => `${esc(r.text)}${r.reply_text ? `<br><span class="small muted">Yanıt: ${esc(r.reply_text)}</span>` : ""}`},
+        {h: "Tür", k: "category"}], {empty: "Yorum yok."})}</div></div>`;
+    return;
+  }
+  $("post-detail").innerHTML = `<div class="stack">
+    <div><h2>Gönderi #${p.id}: ${esc(TOPIC[p.topic] || p.topic)}</h2>${state(p.status)}</div>
+    <div class="chips">${[FORMAT[p.media_type], pl.duration !== "none" ? "süre: " + (DUR[pl.duration] || pl.duration) : null, "açılış: " + (HOOK[pl.hook] || pl.hook), "saat " + pl.hour_bucket,
+      "açıklama: " + (CAPLEN[pl.caption_length] || pl.caption_length), "öneren: " + (PROPOSER[pl.proposer] || pl.proposer), ct.generator === "gemini" ? "Gemini yazdı" : "şablon metin"].filter(Boolean).map(x => `<span class="chip">${esc(x)}</span>`).join("")}</div>
+    ${p.caption ? `<div class="caption">${esc(p.caption)}</div>` : ""}
+    ${(p.assets || []).length ? `<div><h2>Medya</h2><div class="gallery">${p.assets.filter(a => ["video", "cover", "slide", "image"].includes(a.kind)).map(a =>
+      a.kind === "video" ? `<video src="${mediaUrl(a.id)}" controls preload="metadata"></video>` : `<a href="${mediaUrl(a.id)}" target="_blank" rel="noopener"><img src="${mediaUrl(a.id)}" alt="${esc(ASSET[a.kind] || a.kind)}" loading="lazy"></a>`).join("")}</div>
+      ${pl.qc ? `<p class="small ${pl.qc.passed ? "st-good" : "st-crit"}">${pl.qc.passed ? "✔ Kalite kontrolden geçti" : "✖ Kalite kontrol: " + esc(pl.qc.issues.join("; "))}</p>` : ""}
+      ${p.status === "ready_manual" ? '<p class="small">Instagram API yalnızca herkese açık bir adresteki dosyayı yayınlayabildiği için bu gönderiyi telefondan elle paylaş. Açıklama metnini aynen kullanırsan sistem gönderiyi tanır ve sonuçlarından öğrenir.</p>' : ""}</div>` : ""}
+    ${ct.quality_issues && ct.quality_issues.length ? `<p class="small st-warn">▲ Kalite uyarısı: ${esc(ct.quality_issues.join(", "))}</p>` : ""}
+    <dl class="kv"><dt>Beynin tahmini</dt><dd>${sign(p.brain.value)} (hızlı ${sign(p.brain.v_fast)}, yavaş ${sign(p.brain.v_slow)})</dd>
+      <dt>Yenilik</dt><dd>${nf(p.brain.novelty, 2)}, ${p.brain.n_active_kc} Kenyon hücresi</dd>
+      <dt>Planlanan zaman</dt><dd>${when(p.scheduled_at)}</dd><dt>Yayın</dt><dd>${when(p.published_at)}</dd></dl>
+    <div><h2>Ölçümler</h2>${table(p.metrics, [{h: "Ufuk", f: r => r.horizon_h + " sa"}, {h: "Erişim", num: true, f: r => nf(r.data.reach)},
+      {h: "Paylaşım", num: true, f: r => nf(r.data.shares)}, {h: "Kaydetme", num: true, f: r => nf(r.data.saved)}, {h: "Takip", num: true, f: r => nf(r.data.follows) + (r.data.follows_estimated ? "*" : "")}],
+      {empty: "İlk ölçüm yayından 24 saat sonra."})}</div>
+    <div><h2>Ödül</h2>${table(p.rewards, [{h: "Ufuk", f: r => r.horizon_h + " sa"}, {h: "Ödül", num: true, f: r => sign(r.reward)},
+      {h: "Tahmin", num: true, f: r => sign(r.predicted)}, {h: "Hata", num: true, f: r => sign(r.rpe)},
+      {h: "Not", f: r => r.flags.length ? `<span class="st-crit small">▲ ${esc(r.flags.join(", "))}</span>` : ""}], {empty: "Henüz ödül yok."})}</div>
+    <div><h2>Yorumlar</h2>${table(p.comments, [{h: "Kişi", f: r => "@" + esc(r.username)}, {h: "Yorum", f: r => `${esc(r.text)}${r.reply_text ? `<br><span class="small muted">Yanıt: ${esc(r.reply_text)}</span>` : ""}`},
+      {h: "Tür", k: "category"}], {empty: "Yorum yok."})}</div></div>`;
+}
+
+async function renderAjanlar() {
+  const [ag, tk] = await Promise.all([api("/api/agents"), api("/api/tasks")]);
+  $("agents").innerHTML = table(ag, [
+    {h: "Ajan", f: r => `<b>${esc(AGENT[r.agent] || r.agent)}</b>`}, {h: "Durum", f: r => state(r.status)},
+    {h: "Son sinyal", f: r => `<span class="small">${ago(r.heartbeat_age_s)}</span>`}, {h: "Başarılı", num: true, f: r => nf(r.successes)},
+    {h: "Hata oranı", num: true, f: r => "%" + nf(r.error_rate * 100, 1)}, {h: "Ort. süre", num: true, f: r => nf(r.avg_runtime_s * 1000) + " ms"},
+    {h: "Son hata", f: r => `<span class="small muted">${esc((r.last_error || "").slice(0, 120))}</span>`}]);
+  const strat = (ag.find(a => a.agent === "growth") || {}).strategists || {};
+  const entries = Object.entries(strat), smax = Math.max(0.01, ...entries.map(([, v]) => Math.abs(v.mean)));
+  $("strategists").innerHTML = entries.length ? entries.sort((a, b) => b[1].mean - a[1].mean).map(([k, v]) =>
+    `<div><span>${esc(PROPOSER[k] || k)}</span><span class="track"><span class="fill" style="display:block;width:${(Math.abs(v.mean) / smax * 100).toFixed(0)}%;background:${v.mean >= 0 ? "var(--approach)" : "var(--avoid)"}"></span></span><span class="num">${sign(v.mean)}</span></div>
+     <p class="small muted" style="margin:-4px 0 8px 120px">${nf(v.n)} ölçüm</p>`).join("") : '<p class="empty">İlk ödüller geldiğinde burada görünür.</p>';
+  $("upcoming").innerHTML = table(tk.upcoming, [{h: "Zaman", f: r => `<span class="small">${when(r.run_at)}</span>`}, {h: "Ajan", f: r => esc(AGENT[r.agent] || r.agent)}, {h: "Görev", k: "kind"}]);
+  $("failed").innerHTML = table(tk.failed, [{h: "#", k: "id"}, {h: "Ajan", f: r => esc(AGENT[r.agent] || r.agent)}, {h: "Görev", k: "kind"},
+    {h: "Deneme", k: "attempts", num: true}, {h: "Hata", f: r => `<span class="small">${esc(r.last_error)}</span>`}], {empty: "Başarısız görev yok. Hata alan görevler en fazla 3 kez yeniden denenir."});
+}
+
+async function renderOnaylar() {
+  const ap = await api("/api/approvals");
+  const pend = groupAsks(ap.filter(a => a.status === "pending"));
+  $("approvals-pending").innerHTML = pend.length ? pend.map(askCard).join("") : '<p class="empty">Bekleyen onay yok.</p>';
+  $("approvals-history").innerHTML = table(ap.filter(a => a.status !== "pending"), [{h: "İşlem", f: r => esc(ACTION[r.action] || r.action)},
+    {h: "Özet", f: r => `<span class="small">${esc(r.summary)}</span>`}, {h: "Durum", f: r => state(r.status)}, {h: "Karar", f: r => `<span class="small">${when(r.decided_at)}</span>`}]);
+}
+
+async function renderHafiza() {
+  const q = $("mem-q").value.trim();
+  const [mem, cm] = await Promise.all([api("/api/memory" + (q ? "?q=" + encodeURIComponent(q) : "")), api("/api/comments")]);
+  const KIND = {post_outcome: "gönderi sonucu", insight: "içgörü", trend: "trend", comment: "yorum", decision: "karar"};
+  $("mem-search").innerHTML = q ? table(mem.search, [{h: "Benzerlik", num: true, f: r => nf(r.similarity, 2)}, {h: "Tür", f: r => esc(KIND[r.kind] || r.kind)}, {h: "Kayıt", f: r => esc(r.text)}],
+    {empty: "Eşleşme yok."}) : '<p class="small muted">Arama kelime benzerliğine göre çalışır, anlam benzerliğine göre değil.</p>';
+  $("mem-counts").textContent = mem.counts.map(c => `${KIND[c.kind] || c.kind}${c.long_term ? " (uzun süreli)" : ""}: ${c.n}`).join(", ");
+  const long = mem.recent.filter(r => r.long_term);
+  $("mem-long").innerHTML = table(long, [{h: "Zaman", f: r => `<span class="small">${when(r.ts)}</span>`}, {h: "İçgörü", f: r => esc(r.text)}], {empty: "Uyku döngüsü önemli deneyimleri buraya taşır."});
+  $("mem-recent").innerHTML = table(mem.recent, [{h: "Tür", f: r => esc(KIND[r.kind] || r.kind)}, {h: "Kayıt", f: r => `<span class="small">${esc(r.text.slice(0, 200))}</span>`},
+    {h: "Önem", num: true, f: r => nf(r.salience, 2)}]);
+  const CAT = {spam: "spam (gizlendi)", toxic: "hakaret (gizlendi)", question: "soru", praise: "övgü", business: "iş birliği", malicious_request: "yasa dışı istek", other: "diğer"};
+  $("cm-counts").textContent = cm.counts.map(c => `${CAT[c.category] || c.category}: ${c.n} (${c.replied || 0} yanıtlandı)`).join(", ");
+  $("comments").innerHTML = table(cm.recent, [{h: "Kişi", f: r => "@" + esc(r.username)}, {h: "Yorum", f: r => `${esc(r.text)}${r.reply_text ? `<br><span class="small muted">Yanıt: ${esc(r.reply_text)}</span>` : ""}`},
+    {h: "Tür", f: r => esc(CAT[r.category] || r.category)}, {h: "Gönderi", f: r => "#" + r.post_id}]);
+}
+
+async function renderSistem() {
+  const [sy, logs] = await Promise.all([api("/api/system"), api("/api/logs")]);
+  const yes = (b, y, n) => b ? `<span class="state st-good"><i aria-hidden="true">✔</i>${y}</span>` : `<span class="state st-warn"><i aria-hidden="true">▲</i>${n}</span>`;
+  $("sys-mode").innerHTML = [
+    ["Mod", sy.mode === "live" ? "Canlı Instagram" : "Simülasyon (sentetik kitle)"],
+    ["Yazma", sy.mode !== "live" ? "Simülatöre" : sy.dry_run ? "Kapalı: yalnızca okuyor (dry-run)" : "Açık: Instagram'a yazabilir"],
+    ["Yayın onayı", sy.autopublish ? "Otomatik" : "Her yayın senin onayınla"],
+    ["Yapay zekâ", sy.llm === "GeminiLLM" ? `Gemini (${sy.llm_model})` : "Şablon (Gemini kapalı ya da anahtar yok)"],
+    ["Limitler", `günde en çok ${sy.max_posts_per_day} gönderi, saatte en çok ${sy.max_replies_per_hour} yanıt`],
+    ["Panel erişimi", sy.token_protected ? "Anahtarla korunuyor" : "Yalnızca bu bilgisayar (anahtar yok)"],
+    ["Motor", sy.engine.running ? `Çalışıyor, ${nf(sy.engine.ticks)} adım` : "Duraklatıldı"],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  const oc = sy.openclaw;
+  $("sys-openclaw").innerHTML = [["Kurulum", yes(oc.installed, "kurulu", "kurulu değil")], ["Yapılandırma", yes(oc.config, "var", "yok")],
+    ["NeuroGrowth skill", yes(oc.skill_installed, "yüklü", "yüklü değil")], ["Gateway", yes(oc.gateway_up, `açık, port ${oc.port}`, "kapalı")]]
+    .map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  $("oc-hint").textContent = oc.gateway_up ? "OpenClaw panelini açmak için: openclaw dashboard" : "Başlatmak için bir terminalde: openclaw gateway run";
+  $("sys-data").innerHTML = [["Veritabanı", `${nf(sy.db_mb, 1)} MB`], ["Son yedek", sy.last_backup ? when(sy.last_backup.ts) : "henüz yok"],
+    ["Yedek sayısı", `${sy.n_backups} (son 14 tutulur)`], ["Beyin anlık görüntüsü", sy.brain_snapshots.length ? sy.brain_snapshots[sy.brain_snapshots.length - 1] : "henüz yok"],
+    ["Connectome verisi", sy.connectome.available ? "indirildi" : "yok"], ["Aktif devre", sy.connectome.brain_source === "flywire_783" ? "FlyWire v783" : "Sentetik"]]
+    .map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("");
+  $("sys-vault").innerHTML = sy.vault_keys.length ? sy.vault_keys.map(k => `<span class="chip">${esc(k)}</span>`).join("") : '<p class="empty">Kasada anahtar yok. Eklemek için: neurogrowth secrets set ad</p>';
+  $("logs").innerHTML = table(logs, [{h: "Zaman", f: r => `<span class="small">${when(r.ts)}</span>`},
+    {h: "Seviye", f: r => r.level === "error" ? '<span class="state st-crit"><i aria-hidden="true">✖</i>hata</span>' : '<span class="state st-warn"><i aria-hidden="true">▲</i>uyarı</span>'},
+    {h: "Kaynak", f: r => esc(AGENT[r.source] || r.source)}, {h: "Mesaj", f: r => `<span class="small">${esc(r.message)}</span>`}], {empty: "Uyarı ya da hata yok."});
+}
+
+function drawWho(a) {
+  const p = a.profile || {}, live = a.mode === "live";
+  const name = live ? (p.username || a.saved_username) : (p.username || "sim_cyber");
+  const pic = live && p.profile_picture_url ? `<img src="${esc(p.profile_picture_url)}" alt="">` : `<span class="ph" aria-hidden="true">${esc((name || "?")[0].toUpperCase())}</span>`;
+  $("who").className = "who" + (live ? " live" : "");
+  $("who").innerHTML = `${pic}<div><b>@${esc(name || "bağlı değil")}</b><span>${live ? (a.dry_run ? "Gerçek hesap, yalnızca okuma" : "Gerçek hesap") : "Alıştırma hesabı (sahte)"}</span></div>`;
+  $("practice").classList.toggle("hidden", live);
+}
+
+async function renderHesap() {
+  const a = ACCOUNT, p = a.profile || {}, live = a.mode === "live";
+  $("st-connect").classList.toggle("done", a.connected);
+  $("st-live").classList.toggle("done", live);
+  $("st-pro").classList.toggle("done", a.connected);
+  if (a.connected) {
+    const showP = live ? p : {};
+    const pic = showP.profile_picture_url ? `<img src="${esc(showP.profile_picture_url)}" alt="">` : `<span class="ph" aria-hidden="true">${esc((a.saved_username || "?")[0].toUpperCase())}</span>`;
+    $("acct").innerHTML = `<div class="acct">${pic}<div><b>@${esc(a.saved_username)}</b><br>
+      <span class="small muted">${live && p.followers_count != null ? `${nf(p.followers_count)} takipçi, ${nf(p.media_count)} gönderi` : "Bağlı, gerçek hesap modu kapalı"}</span><br>
+      <span class="small muted">Token yaklaşık ${a.token_expires_at ? when(a.token_expires_at) : "—"} tarihine kadar geçerli; sistem süresi dolmadan yenilemeyi dener.</span></div></div>`;
+  } else {
+    $("acct").innerHTML = '<p class="empty">Henüz bağlı bir Instagram hesabı yok. Soldaki adımları izle.</p>';
+  }
+  const cur = !live ? "simulation" : a.dry_run ? "live-read" : "live-write";
+  if (!document.querySelector('input[name="mode"]:focus') && !$("mode-msg").dataset.dirty) {
+    document.querySelectorAll('input[name="mode"]').forEach(r => { r.checked = r.value === cur; r.disabled = r.value !== "simulation" && !a.connected; });
+  }
+  $("confirm-wrap").classList.toggle("hidden", (document.querySelector('input[name="mode"]:checked') || {}).value !== "live-write");
+  $("llm-state").innerHTML = a.llm.enabled ? `<span class="state st-good"><i aria-hidden="true">✔</i>Açık (${esc(a.llm.model)}, anahtar kayıtlı)</span>`
+    : `<span class="state st-idle"><i aria-hidden="true">●</i>Kapalı${a.llm.has_key ? ", anahtar kayıtlı" : ""}</span>`;
+}
+
+const REASON = {"no gemini_api_key in vault": "anahtar kayıtlı değil", "disabled in settings": "ayarlardan kapatıldı"};
+async function renderYz() {
+  const st = await api("/api/llm/status");
+  const CONN = {"bağlı": ["good", "✔"], "hata": ["crit", "✖"], "denenmedi": ["idle", "●"], "kapalı": ["warn", "▲"]};
+  const [c, i] = CONN[st.connection] || ["idle", "●"];
+  $("ai-conn").innerHTML = [
+    ["Sağlayıcı", "Google Gemini"], ["Model", `${esc(st.model)} (yanıtlar için ${esc(st.fast_model)})`],
+    ["Durum", `<span class="state st-${c}"><i aria-hidden="true">${i}</i>${esc(st.connection)}</span>${st.reason ? ` <span class="small muted">${esc(REASON[st.reason] || st.reason)}</span>` : ""}`],
+    ["Anahtar", st.key_present ? "Kasada kayıtlı (gösterilmez)" : `Yok. <a href="#hesap">Hesap ve kurulum</a> sayfasından ekle.`],
+    ["Son başarılı çağrı", st.last_ok_ts ? when(st.last_ok_ts) : "—"],
+    ["Ayarlar", `zaman aşımı ${nf(st.timeout_s)} sn, ${st.max_retries} yeniden deneme, günlük sınır $${nf(st.daily_budget_usd, 2)}`],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  const t = st.today || {}, tot = st.total || {};
+  const usd = v => v == null ? "—" : "$" + nf(v, v < 0.1 ? 4 : 2);
+  $("ai-cost-note").textContent = st.pricing.input_per_1m != null
+    ? `Tahmini maliyet, Google'ın liste fiyatından hesaplanır (${st.pricing.model}: girdi $${st.pricing.input_per_1m}, çıktı $${st.pricing.output_per_1m} / 1M token; ${st.pricing.checked} tarihinde kontrol edildi). Faturanla birebir aynı olmayabilir.`
+    : "Bu model için fiyat bilgisi yok; maliyet tahmin edilmiyor.";
+  $("ai-usage").innerHTML = table([{k: "Bugün", ...t}, {k: "Toplam", ...tot}], [{h: "", k: "k"}, {h: "Çağrı", num: true, f: r => `${nf(r.calls)} (${nf(r.ok)} başarılı)`},
+    {h: "Girdi token", num: true, f: r => nf(r.prompt_tokens)}, {h: "Çıktı + düşünme", num: true, f: r => nf((r.output_tokens || 0) + (r.thoughts_tokens || 0))},
+    {h: "Tahmini maliyet", num: true, f: r => usd(r.cost_usd)}]) + `<p class="small muted">Bugünkü harcama sınıra ulaşırsa ajanlar o gün şablonlarla devam eder.</p>`;
+  $("ai-agents").innerHTML = table(st.per_agent, [{h: "Ajan", f: r => esc(AGENT[r.agent] || r.agent)}, {h: "Çağrı", num: true, f: r => nf(r.calls)},
+    {h: "Başarı", num: true, f: r => "%" + nf(r.calls ? r.ok / r.calls * 100 : 0)}, {h: "Token", num: true, f: r => nf(r.tokens)}, {h: "Maliyet", num: true, f: r => usd(r.cost_usd)}],
+    {empty: "Henüz Gemini çağrısı yapılmadı."});
+  const G = {gemini: "Gemini yazdı", template: "Şablon metin", unknown: "Bilinmiyor"}, P = {gemini: "Gemini'nin önerdiği planlar", other: "Diğer strateji üreticileri"};
+  const imp = (obj, names) => Object.entries(obj).map(([k, v]) => ({k: names[k] || k, ...v}));
+  const rows = [...imp(st.impact.by_proposer, P), ...imp(st.impact.by_generator, G)];
+  $("ai-impact").innerHTML = table(rows, [{h: "Grup", k: "k"}, {h: "Ölçülen gönderi", num: true, f: r => nf(r.n)}, {h: "Ort. ödül", num: true, f: r => sign(r.mean_reward)}],
+    {empty: "Karşılaştırma için ölçülmüş gönderi gerekiyor."});
+  const note = st.strategy_note;
+  $("ai-note").innerHTML = note ? `<p>${esc(note.note)}</p><p class="small muted">${when(note.ts)}</p>` : '<p class="empty">Gemini henüz plan önermedi.</p>';
+  const ta = st.trend_analysis;
+  $("ai-trends").innerHTML = ta ? `<p>${esc(ta.summary)}</p>` + table(ta.opportunities, [{h: "Konu", f: r => esc(TOPIC[r.topic] || r.topic)},
+    {h: "Açı", f: r => `${esc(r.angle)}<br><span class="small muted">${esc(r.why_now)}</span>`}]) : '<p class="empty">Henüz trend analizi yok.</p>';
+  $("ai-errors").innerHTML = table(st.recent_errors, [{h: "Zaman", f: r => `<span class="small">${when(r.ts)}</span>`}, {h: "Ajan", f: r => esc(AGENT[r.agent] || r.agent)},
+    {h: "Hata", f: r => `<span class="small">${esc(r.error)}</span>`}], {empty: "Hata yok."});
+}
+
+
+const mediaUrl = (id) => `/media/file/${id}` + (TOKEN ? `?t=${encodeURIComponent(TOKEN)}` : "");
+const KINDTR = {reel: "Reels", carousel: "Karusel", image: "Görsel", story: "Hikâye"};
+const ASSET = {video: "Video", cover: "Kapak", slide: "Slayt", image: "Görsel", audio: "Ses", subtitle: "Altyazı"};
+const ENGINE = (m) => !m ? "—" : m === "procedural" ? "yerel desen (SDXL yok)" : m.startsWith("piper") ? "Piper ses" : m.startsWith("whisper") ? "Whisper altyazı" : m === "ffmpeg" ? "FFmpeg" : m.endsWith(".safetensors") ? "SDXL (ComfyUI)" : m;
+$("md-topic").innerHTML = Object.entries(TOPIC).map(([k, v]) => `<option value="${k}"${k === "security_tools" ? " selected" : ""}>${esc(v)}</option>`).join("");
+let galleryKey = "";
+
+async function renderMedya() {
+  const [st, jobs, assets] = await Promise.all([api("/api/media/status"), api("/api/media/jobs"), api("/api/media/assets?limit=40")]);
+  const t = st.tools, g = st.gpu, r = st.ram;
+  const yes = (b, y, n) => b ? `<span class="state st-good"><i aria-hidden="true">✔</i>${y}</span>` : `<span class="state st-warn"><i aria-hidden="true">▲</i>${n}</span>`;
+  const meter = (used, total) => `<div class="meter"><span style="width:${Math.min(100, used / total * 100).toFixed(0)}%"></span></div>`;
+  const sdxl = t.comfyui_installed && t.comfyui_checkpoint_ready;
+  $("media-lede").textContent = sdxl ? "Arka plan görselleri yerel SDXL modeliyle üretilir; ekran kartında yer yoksa yerel desenle devam edilir."
+    : "SDXL modeli hazır olana kadar arka planlar yerel desenle üretilir. Yazılar, ses, altyazı ve video şimdiden tam çalışıyor.";
+  $("media-tools").innerHTML = [
+    ["Ekran kartı", g ? `${esc(g.name)}<br><span class="small muted">${nf(g.memory_free_mb / 1024, 1)} GB boş / ${nf(g.memory_total_mb / 1024, 1)} GB, kullanım %${g.utilization_pct}, ${g.temperature_c} °C</span>${meter(g.memory_used_mb, g.memory_total_mb)}` : "NVIDIA ekran kartı bulunamadı"],
+    ["Bellek", `${nf(r.available_gb, 1)} GB boş / ${nf(r.total_gb, 1)} GB, işlemci %${nf(r.cpu_percent)}${meter(r.used_gb, r.total_gb)}`],
+    ["Görsel üretici", `${yes(t.comfyui_installed, "ComfyUI kurulu", "ComfyUI kurulu değil")} ${st.comfy_running ? '<span class="state st-good"><i aria-hidden="true">▶</i>çalışıyor</span>' : '<span class="small muted">gerektiğinde açılır</span>'}`],
+    ["SDXL modeli", yes(t.comfyui_checkpoint_ready, "hazır", "henüz yok (indiriliyor olabilir)")],
+    ["Seslendirme", t.piper_voices.length ? `Piper: ${t.piper_voices.map(esc).join(", ")}` : yes(false, "", "ses modeli yok")],
+    ["Altyazı", `Whisper ${esc(t.whisper_model)} (${t.whisper_device === "cpu" ? "işlemcide" : "ekran kartında"})`],
+    ["Video", yes(t.ffmpeg, "FFmpeg hazır", "FFmpeg bulunamadı")],
+    ["Herkese açık yayın", !st.hosting.cloudflared ? yes(false, "", "cloudflared kurulu değil") : st.hosting.setting === "off" ? "Kapalı (gönderiler elle paylaşılır)"
+      : st.hosting.tunnel_url ? `<span class="state st-good"><i aria-hidden="true">✔</i>Cloudflare tüneli açık</span><br><span class="small muted">${nf(st.hosting.active_shares)} etkin paylaşım bağlantısı</span>`
+      : '<span class="small muted">Cloudflare tüneli yayın anında açılır</span>'],
+    ["Otomatik üretim", st.auto_media ? "Açık: denetimden geçen her gönderi için medya hazırlanır" : "Kapalı (alıştırma modunda yalnızca elle üretim)"],
+  ].map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("");
+  $("media-jobs").innerHTML = table(jobs, [{h: "#", k: "id"}, {h: "Format", f: r => esc(KINDTR[r.kind] || r.kind)},
+    {h: "Konu", f: r => esc(TOPIC[(r.params || {}).topic] || (r.params || {}).topic || "")}, {h: "Durum", f: r => state(r.status)},
+    {h: "Başladı", f: r => `<span class="small">${when(r.created_at)}</span>`},
+    {h: "Süre", num: true, f: r => r.finished_at ? nf(r.finished_at - r.created_at) + " sn" : r.status === "running" ? "sürüyor" : "—"},
+    {h: "Sonuç", f: r => r.error ? `<span class="small st-crit">${esc(r.error.slice(0, 200))}</span>` : r.result ? `<span class="small">${nf((r.result.files || []).length)} dosya` +
+      (r.result.duration_s ? `, ${nf(r.result.duration_s, 1)} sn` : "") + (r.result.subtitles ? `, ${esc(ENGINE(r.result.subtitles))}` : "") +
+      `, arka plan: ${esc(ENGINE((r.result.background || {}).model))}</span>` +
+      (r.result.text_source === "template" ? `<br><span class="small st-warn">⚠ Gemini metin yazamadı, şablon metin kullanıldı${r.result.text_error ? ": " + esc(r.result.text_error.slice(0, 120)) : ""}</span>` :
+       r.result.text_source === "gemini" ? `<br><span class="small">metin: Gemini</span>` : "") : ""}],
+    {empty: "Henüz üretim yok. Soldaki formdan ilk içeriği üret."});
+  const grp = a => a.post_id != null ? "p" + a.post_id : "j" + a.job_id, first = {};
+  assets.forEach(a => { first[grp(a)] = Math.max(first[grp(a)] || 0, a.id); });
+  const shown = assets.filter(a => ["video", "cover", "slide", "image"].includes(a.kind)).sort((x, y) => first[grp(y)] - first[grp(x)] || x.id - y.id);
+  const key = shown.map(a => a.id).join(",") + TOKEN;
+  if (key !== galleryKey) {
+    galleryKey = key;
+    $("media-gallery").innerHTML = shown.length ? `<div class="gallery">${shown.map(a => `<figure>
+      ${a.kind === "video" ? `<video src="${mediaUrl(a.id)}" controls preload="metadata"></video>` : `<a href="${mediaUrl(a.id)}" target="_blank" rel="noopener"><img src="${mediaUrl(a.id)}" alt="${esc(ASSET[a.kind] || a.kind)} #${a.id}" loading="lazy"></a>`}
+      <figcaption>${esc(ASSET[a.kind] || a.kind)} #${a.id}${a.post_id ? `, gönderi #${a.post_id}` : a.job_id ? `, iş #${a.job_id}` : ""}${a.duration_s ? `, ${nf(a.duration_s, 1)} sn` : ""}<br>${esc(ENGINE(a.model))}</figcaption></figure>`).join("")}</div>`
+      : '<p class="empty">Henüz üretilmiş dosya yok.</p>';
+  }
+}
+
+async function renderRakip() {
+  const c = await api("/api/competitors"), a = c.analysis;
+  $("comp-access").innerHTML = c.access ? '<p class="small"><span class="state st-good"><i aria-hidden="true">✔</i>Facebook Graph API erişimi kayıtlı</span></p>'
+    : '<p class="small"><span class="st-warn">▲ Rakip verisi için Facebook ile giriş yapılan bir Meta uygulaması ve token gerekiyor.</span> Listeyi şimdiden hazırlayabilirsin; erişim eklenince taranır.</p>';
+  const CST = {ok: ["good", "✔", "tarandı"], pending: ["idle", "◷", "sırada"], not_found: ["crit", "✖", "bulunamadı"], rate_limited: ["warn", "▲", "limit, sonra denenecek"], error: ["crit", "✖", "hata"], no_access: ["warn", "▲", "erişim yok"]};
+  $("comp-list").innerHTML = table(a.competitors, [{h: "Hesap", f: r => `@${esc(r.username)}`},
+    {h: "Durum", f: r => { const [k, i, l] = CST[r.status] || ["idle", "●", r.status || "sırada"]; return `<span class="state st-${k}"><i aria-hidden="true">${i}</i>${esc(l)}</span>`; }},
+    {h: "Takipçi", num: true, f: r => nf(r.followers)}, {h: "Haftalık gönderi", num: true, f: r => nf(r.posts_per_week, 1)},
+    {h: "Ort. etkileşim", num: true, f: r => r.avg_engagement_rate == null ? "—" : "%" + nf(r.avg_engagement_rate * 100, 2)},
+    {h: "", f: r => `<button class="quiet small" data-comp-del="${esc(r.username)}">Kaldır</button>`}], {empty: "Henüz rakip eklenmedi."});
+  const ins = c.insights;
+  $("comp-insights").innerHTML = ins ? `<p>${esc(ins.summary)}</p>` + table(ins.opportunities || [], [{h: "Konu", f: r => esc(TOPIC[r.topic] || r.topic)},
+    {h: "Format", f: r => esc(FORMAT[r.format] || r.format)}, {h: "Özgün fikir", f: r => esc(r.idea)}], {empty: "Fırsat bulunmadı."}) +
+    `<p class="small muted">${when(ins.ts)}</p>` : '<p class="empty">Rakip verisi toplandığında Gemini burada bir özet çıkarır.</p>';
+  $("comp-topics").innerHTML = a.total_posts ? table(a.topics.filter(t => t.posts).sort((x, y) => y.posts - x.posts), [{h: "Konu", f: r => esc(TOPIC[r.topic] || r.topic)},
+    {h: "Gönderi", num: true, f: r => nf(r.posts)}, {h: "Pay", num: true, f: r => "%" + nf(r.share * 100)},
+    {h: "Ort. etkileşim", num: true, f: r => r.avg_engagement_rate == null ? "—" : "%" + nf(r.avg_engagement_rate * 100, 2)}]) +
+    (a.gaps.length ? `<p class="small">Rakiplerin az işlediği konular: ${a.gaps.map(g => esc(TOPIC[g.topic] || g.topic) + (g.evidence === "az veri" ? " (az veri)" : "")).join(", ")}</p>` : "")
+    : `<p class="empty">Son ${nf(a.window_days)} günde analiz edilecek rakip gönderisi yok.</p>`;
+  $("comp-top").innerHTML = table(a.top_posts, [{h: "Hesap", f: r => `@${esc(r.username)}`}, {h: "Gönderi", f: r => `<span class="small">${esc(r.caption)}</span>` + (r.permalink ? `<br><a class="small" href="${esc(r.permalink)}" target="_blank" rel="noopener">Instagram'da aç</a>` : "")},
+    {h: "Konu", f: r => esc(TOPIC[r.topic] || r.topic)}, {h: "Etkileşim", num: true, f: r => "%" + nf(r.engagement_rate * 100, 2)}], {empty: "Henüz veri yok."});
+  const cal = c.calendar;
+  $("calendar").innerHTML = cal && cal.days ? `<div class="cal">${cal.days.map(d => `<div><b>${esc(new Date(d.date + "T12:00").toLocaleDateString("tr-TR", {weekday: "long", day: "numeric", month: "short"}))}</b>
+      <span class="small muted">${esc(TOPIC[d.plan.topic] || d.plan.topic)}, ${esc(FORMAT[d.plan.media_type] || d.plan.media_type)}, saat ${esc(d.plan.hour_bucket)}, açılış: ${esc(HOOK[d.plan.hook] || d.plan.hook)}</span>
+      ${d.idea ? `<span>${esc(d.idea.title)}</span><span class="small">“${esc(d.idea.hook)}”</span><span class="small muted">${esc(d.idea.outline)}</span>` : '<span class="small muted">Fikir metni yok (Gemini kapalıydı).</span>'}
+      <span class="small muted">beyin tahmini ${sign(d.value)}</span></div>`).join("")}</div><p class="small muted">Hazırlandı: ${when(cal.created_at)}</p>`
+    : '<p class="empty">Takvim haftada bir kendiliğinden hazırlanır. Şimdi istersen yukarıdaki düğmeye bas.</p>';
+}
+
+const RENDER = {medya: renderMedya, rakip: renderRakip, yz: renderYz, hesap: renderHesap, genel: renderGenel, beyin: renderBeyin, icerik: renderIcerik, ajanlar: renderAjanlar, onaylar: renderOnaylar, hafiza: renderHafiza, sistem: renderSistem};
+
+async function refresh() {
+  try {
+    const [o, agents, apl, acc] = await Promise.all([api("/api/overview"), api("/api/agents"), api("/api/approvals"), api("/api/account")]);
+    ov = o; ACCOUNT = acc; drawWho(acc);
+    const asks = groupAsks(apl.filter(a => a.status === "pending")).length;
+    const bad = agents.filter(a => a.status === "error" || a.status === "stale");
+    const problems = bad.length + (o.engine.last_error ? 1 : 0);
+    $("headline").textContent = problems ? `Dikkat: ${problems} sorun var.` :
+      asks ? `Sistem sağlıklı. ${asks === 1 ? "Bir konu" : asks + " konu"} seni bekliyor.` : "Sistem sağlıklı, bekleyen bir şey yok.";
+    const handle = acc.profile && acc.profile.username ? "@" + acc.profile.username : "";
+    $("subline").textContent = (o.mode === "live" ? `${handle} gerçek hesabı, ${o.dry_run ? "yalnızca okuma modunda" : "yayın ve yanıt açık"}.` : "Alıştırma: sahte bir kitleyle deneniyor.") +
+      (o.mode === "live" ? "" : ` Simülasyon saati ${when(o.clock)}.`) + (bad.length ? ` Sorunlu ajan: ${bad.map(a => AGENT[a.agent] || a.agent).join(", ")}.` : "");
+    $("engine-state").innerHTML = o.engine.running ? '<span class="st-good"><i aria-hidden="true">▶</i> çalışıyor</span>' : '<span class="st-warn"><i aria-hidden="true">❚❚</i> duraklatıldı</span>';
+    $("btn-start").classList.toggle("hidden", o.engine.running); $("btn-stop").classList.toggle("hidden", !o.engine.running);
+    const setCount = (id, n, hot) => { $(id).textContent = n ? nf(n) : ""; $(id).classList.toggle("hot", Boolean(hot && n)); $(id).classList.toggle("hidden", !n); };
+    setCount("n-approvals", asks, true); setCount("n-llm", o.llm_errors_24h, true); setCount("n-errors", o.errors_24h, true); setCount("n-agents", bad.length, true); setCount("n-posts", o.posts_total, false);
+    await RENDER[page]();
+    $("error").classList.add("hidden");
+  } catch (e) {
+    $("error").textContent = e.message.startsWith("Failed to fetch") ? "Panel sunucusuna ulaşılamıyor. Terminalde çalıştır: neurogrowth serve" : e.message;
+    $("error").classList.remove("hidden");
+  }
+}
+let firstLoad = true;
+async function go() {
+  if (firstLoad && !location.hash) {
+    firstLoad = false;
+    try { const a = await api("/api/account"); if (!a.connected) { location.hash = "#hesap"; return; } } catch (e) {}
+  }
+  firstLoad = false;
+  page = (location.hash || "#genel").slice(1); if (!RENDER[page]) page = "genel";
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("hidden", p.dataset.page !== page));
+  document.querySelectorAll("nav.side a").forEach(a => { if (a.dataset.page === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  refresh();
+}
+window.addEventListener("hashchange", go);
+
+document.addEventListener("click", async ev => {
+  const row = ev.target.closest("tr[data-post]");
+  if (row) { selectedPost = Number(row.dataset.post); document.querySelectorAll("tr[data-post]").forEach(r => r.classList.toggle("sel", r === row)); renderPostDetail(selectedPost); return; }
+  const b = ev.target.closest("button"); if (!b) return;
+  try {
+    if (b.dataset.themeSet) { applyTheme(b.dataset.themeSet); if (page === "beyin" || page === "genel") refresh(); return; }
+    if (b.dataset.range !== undefined) { setRange(Number(b.dataset.range)); return; }
+    if (b.dataset.ap) { b.disabled = true;
+      for (const id of b.dataset.ap.split(",")) await api(`/api/approvals/${id}`, {method: "POST", body: JSON.stringify({approved: b.dataset.ok === "1"})}); }
+    else if (b.id === "btn-media-gen") {
+      const body = {kind: $("md-kind").value, topic: $("md-topic").value, style: $("md-style").value || null, language: $("md-lang").value,
+        title: $("md-title").value.trim(), hook: $("md-hook").value.trim(), beats: $("md-beats").value.split("\n").map(x => x.trim()).filter(Boolean),
+        use_ai_text: $("md-ai").checked};
+      if (!body.beats.length && !body.use_ai_text) { $("media-msg").textContent = "Anlatım adımlarını yaz ya da yapay zekânın yazmasına izin ver."; return; }
+      b.disabled = true;
+      try { const r = await api("/api/media/generate", {method: "POST", body: JSON.stringify(body)});
+        $("media-msg").innerHTML = `<span class="st-good">✔ İş #${r.job_id} sıraya alındı.</span> ${body.kind === "reel" ? "Bir Reels birkaç dakika sürebilir." : ""} İlerlemeyi aşağıdan izleyebilirsin.`;
+      } catch (e) { $("media-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+      b.disabled = false;
+    }
+    else if (b.id === "btn-comfy-start" || b.id === "btn-comfy-stop") {
+      const start = b.id === "btn-comfy-start"; b.disabled = true;
+      $("comfy-msg").textContent = start ? "ComfyUI başlatılıyor, model belleğe yüklenirken bir iki dakika sürebilir…" : "Durduruluyor…";
+      try { const r = await api(`/api/media/comfy/${start ? "start" : "stop"}`, {method: "POST"});
+        $("comfy-msg").innerHTML = r.running ? '<span class="st-good">✔ Görsel üretici çalışıyor.</span>' : "Görsel üretici kapalı.";
+      } catch (e) { $("comfy-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+      b.disabled = false;
+    }
+    else if (b.id === "btn-host-test") {
+      b.disabled = true; $("comfy-msg").textContent = "Cloudflare tüneli açılıyor; ilk açılış bir dakika kadar sürebilir…";
+      try { const r = await api("/api/hosting/test", {method: "POST"});
+        $("comfy-msg").innerHTML = r.ok ? `<span class="st-good">✔ Test dosyası internetten indirildi (${esc(r.tunnel)}); bağlantı kapatıldı. Instagram da dosyaları böyle alacak.</span>`
+          : `<span class="st-crit">✖ Dosya indirilemedi (HTTP ${r.status}).</span>`;
+      } catch (e) { $("comfy-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+      b.disabled = false;
+    }
+    else if (b.id === "btn-comp-add") {
+      const name = $("comp-name").value.trim(); if (!name) return;
+      try { const r = await api("/api/competitors", {method: "POST", body: JSON.stringify({username: name})});
+        $("comp-name").value = ""; $("comp-msg").innerHTML = `<span class="st-good">✔ @${esc(r.username)} eklendi.</span>`;
+      } catch (e) { $("comp-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+    }
+    else if (b.dataset.compDel) { await api(`/api/competitors/${encodeURIComponent(b.dataset.compDel)}`, {method: "DELETE"}); }
+    else if (b.id === "btn-comp-refresh") { await api("/api/competitors/refresh", {method: "POST"}); $("comp-msg").textContent = "Tarama sıraya alındı."; }
+    else if (b.id === "btn-cal") { b.disabled = true; await api("/api/calendar/build", {method: "POST"}); $("calendar").innerHTML = '<p class="empty">Takvim hazırlanıyor; motor çalışıyorsa birkaç adım içinde burada görünür.</p>'; b.disabled = false; return; }
+    else if (b.id === "btn-connect") {
+      const t = $("ig-token").value.trim(); if (!t) { $("connect-msg").textContent = "Önce token'ı yapıştır."; return; }
+      b.disabled = true; $("connect-msg").textContent = "Instagram'a soruluyor…";
+      try { const r = await api("/api/connect", {method: "POST", body: JSON.stringify({access_token: t})});
+        $("ig-token").value = ""; $("connect-msg").innerHTML = `<span class="st-good">✔ Bağlandı: @${esc(r.username)}, ${nf(r.followers_count)} takipçi.</span> Şimdi sağdan "Gerçek hesap, yalnızca okuma" modunu seç.`;
+      } catch (e) { $("connect-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+      b.disabled = false;
+    }
+    else if (b.id === "btn-mode") {
+      const v = (document.querySelector('input[name="mode"]:checked') || {}).value; if (!v) return;
+      const body = v === "simulation" ? {mode: "simulation"} : {mode: "live", dry_run: v === "live-read", confirm_writes: $("confirm-writes").checked};
+      if (v === "live-write" && !$("confirm-writes").checked) { $("mode-msg").textContent = "Yazmayı açmak için kutuyu işaretle."; return; }
+      b.disabled = true; $("mode-msg").textContent = "Uygulanıyor…";
+      try { const r = await api("/api/mode", {method: "POST", body: JSON.stringify(body)});
+        delete $("mode-msg").dataset.dirty;
+        $("mode-msg").innerHTML = `<span class="st-good">✔ ${r.mode === "live" ? (r.dry_run ? "Gerçek hesap, yalnızca okuma modu açık. Gönderilerin birkaç dakika içinde içe aktarılır." : "Gerçek hesap, yayın ve yanıt açık.") : "Alıştırma moduna dönüldü."}</span>`;
+      } catch (e) { $("mode-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+      b.disabled = false;
+    }
+    else if (b.id === "btn-llm-on" || b.id === "btn-llm-off") {
+      const on = b.id === "btn-llm-on", key = $("llm-key").value.trim();
+      try { const r = await api("/api/llm", {method: "POST", body: JSON.stringify({enabled: on, api_key: key || null})});
+        $("llm-key").value = ""; $("llm-msg").innerHTML = r.enabled ? '<span class="st-good">✔ Gemini açık. Yapay zekâ sayfasından bağlantıyı test edebilirsin.</span>' : (on ? `<span class="st-crit">✖ Açılamadı: ${esc(REASON[r.reason] || r.reason || "anahtar kayıtlı değil")}</span>` : "Kapatıldı.");
+      } catch (e) { $("llm-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+    }
+    else if (b.id === "btn-ai-test" || b.id === "btn-ai-agents") {
+      const all = b.id === "btn-ai-agents"; b.disabled = true;
+      $("ai-test-msg").textContent = all ? "Her ajan Gemini'ye soruluyor, bu bir dakika kadar sürebilir…" : "Gemini'ye soruluyor…";
+      try { const r = await api("/api/llm/test" + (all ? "?agents=true" : ""), {method: "POST"});
+        if (all) $("ai-test-msg").innerHTML = r.provider === "none" ? `<span class="st-crit">✖ Gemini kapalı: ${esc(REASON[r.reason] || r.reason)}</span>` :
+          table(r.agents, [{h: "Ajan", f: x => esc(AGENT[x.agent] || x.agent)}, {h: "Sonuç", f: x => x.ok ? '<span class="state st-good"><i aria-hidden="true">✔</i>yanıt verdi</span>' : `<span class="state st-crit"><i aria-hidden="true">✖</i>${esc(x.error)}</span>`},
+            {h: "Süre", num: true, f: x => x.latency_s == null ? "—" : nf(x.latency_s, 1) + " sn"}, {h: "Token", num: true, f: x => nf(x.tokens)}]);
+        else $("ai-test-msg").innerHTML = r.ok ? `<span class="st-good">✔ Gemini yanıt verdi (${esc(r.model)}, ${nf(r.latency_s, 1)} sn).</span>` : `<span class="st-crit">✖ ${esc(r.error)}</span>`;
+      } catch (e) { $("ai-test-msg").innerHTML = `<span class="st-crit">✖ ${esc(e.message)}</span>`; }
+      b.disabled = false;
+    }
+    else if (b.id === "btn-disconnect") { $("disc-confirm").classList.remove("hidden"); return; }
+    else if (b.id === "btn-disconnect-yes") { await api("/api/disconnect", {method: "POST"}); $("disc-confirm").classList.add("hidden"); }
+    else if (b.id === "btn-start") await api("/api/engine/start", {method: "POST"});
+    else if (b.id === "btn-stop") await api("/api/engine/stop", {method: "POST"});
+    else if (b.id === "btn-tick") await api("/api/engine/tick", {method: "POST"});
+    else if (b.id === "btn-sleep") { b.disabled = true; const r = await api("/api/engine/sleep", {method: "POST"}); b.disabled = false;
+      $("sleep-result").textContent = `Tamamlandı: ${r.replayed} deneyim tekrar oynatıldı, ${r.strategies_updated} strateji güncellendi.`; }
+    else return;
+  } catch (e) { $("error").textContent = e.message; $("error").classList.remove("hidden"); }
+  refresh();
+});
+document.addEventListener("keydown", ev => { if (ev.key === "Enter" && ev.target.matches("tr[data-post]")) ev.target.click(); });
+document.addEventListener("change", ev => {
+  if (ev.target.name === "mode") { $("mode-msg").dataset.dirty = "1"; $("mode-msg").textContent = "";
+    $("confirm-wrap").classList.toggle("hidden", ev.target.value !== "live-write"); }
+});
+let qTimer; $("mem-q").addEventListener("input", () => { clearTimeout(qTimer); qTimer = setTimeout(refresh, 300); });
+
+setRange(range);
+go();
+setInterval(() => { if (!document.hidden) refresh(); }, 5000);
+</script>
+</body>
+</html>
